@@ -50,7 +50,7 @@ npm install     # npm workspaces: everything is linked locally
 npm run dev     # opens the React demo
 ```
 
-The demo is **one form, two implementations**: a 45-field vehicle order, in
+The demo is **one form, two implementations**: a 33-field vehicle order, in
 create and edit modes, with dependent lists, prefills, remote checks, locks by
 role and channel. One tab declares it on the engine, the other writes the same
 form by hand with `useState`; same markup, same fake API, and a per-field render

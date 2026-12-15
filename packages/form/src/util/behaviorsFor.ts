@@ -1,6 +1,5 @@
 import type { BehaviorContext, IBehavior } from "../behavior";
 import type {
-    AnyFieldView,
     FieldOption,
     FieldsShape,
     FieldView,
@@ -15,14 +14,17 @@ import { lockWhile } from "./lockWhile";
 import { lookup } from "./lookup";
 import { openWhilePending, type PendingState } from "./pending";
 import { prefill } from "./prefill";
+import type { WatchReader } from "./WatchReader";
 
 /**
- * Ce que `watched` sait lire : un contexte de behavior comme un contexte de
- * validation — les deux exposent `watched(name)`, non typé.
+ * Map par défaut quand ni argument de type ni formulaire n'est donné : son seul
+ * nom de champ est un message. `behaviorsFor()` nu compile, mais le premier
+ * `field: "x"` ou `watch: ["x"]` échoue en le citant — sans ce garde-fou, la map
+ * retomberait sur `FieldsShape` et tous les noms redeviendraient `string`.
  */
-export interface WatchReader {
-    watched(name: string): AnyFieldView | null;
-}
+export type MissingFields = {
+    readonly "behaviorsFor needs a type argument or a form: behaviorsFor<Fields>() | behaviorsFor(form)": never;
+};
 
 /**
  * Les behaviors d'un formulaire, liés à sa map de champs.
@@ -39,10 +41,10 @@ export interface WatchReader {
  * Aucune instance n'est nécessaire : seule la **map** compte, rien n'est retenu
  * à l'exécution, les behaviors produits restent de simples objets. Passer un
  * formulaire reste possible, pour inférer la map depuis lui :
- * `behaviorsFor(carForm)`.
+ * `behaviorsFor(carForm)`. Sans l'un ni l'autre, voir `MissingFields`.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- le formulaire n'est lu que pour son type
-export function behaviorsFor<TFields extends FieldsShape>(_form?: FormController<TFields>) {
+export function behaviorsFor<TFields extends FieldsShape = MissingFields>(_form?: FormController<TFields>) {
     type Name = Extract<keyof TFields, string>;
 
     /** Ce que reçoit un callback : les champs observés, plus la valeur du champ. */

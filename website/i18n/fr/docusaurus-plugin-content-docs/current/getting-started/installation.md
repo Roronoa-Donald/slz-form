@@ -50,7 +50,7 @@ npm run dev     # opens the React demo
 ```
 
 La démo, c'est **un formulaire, deux implémentations** : une commande de
-véhicule de 45 champs, en création et en édition, avec listes dépendantes,
+véhicule de 33 champs, en création et en édition, avec listes dépendantes,
 préremplissages, vérifications distantes, verrous par rôle et par canal. Un
 onglet la déclare sur le moteur, l'autre l'écrit à la main en `useState` ; même
 balisage, même API simulée, et un compteur de rendus par champ rend l'écart

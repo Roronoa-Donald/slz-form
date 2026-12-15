@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
     behaviorsFor,
     ExternalValidator,
@@ -7,6 +7,7 @@ import {
     type IBehavior,
     type ValidationContext,
     type ValidationReport,
+    type WatchReader,
 } from "../src/index";
 import { wait } from "./helpers";
 
@@ -139,15 +140,26 @@ describe("A3 — watch avec déclencheurs", () => {
                 {
                     watch: ["src"],
                     onDependencyChanged: (ctx) => {
-                        // `value` est `string | undefined` ici, sans cast : la map a parlé.
-                        const value: string | undefined = watched(ctx, "src")?.value;
-                        seen.push(value);
+                        // La map a parlé : `string | undefined`, pas `unknown`, sans cast.
+                        expectTypeOf(watched(ctx, "src")?.value).toEqualTypeOf<string | undefined>();
+                        seen.push(watched(ctx, "src")?.value);
                     },
                 },
             ],
         });
+        // Vérifications de type seules : `watched` garde la même garde que `ctx.watched`
+        // (le nom doit figurer dans `watch`), donc ces lectures ne s'exécutent pas.
+        const typeOnly = (ctx: WatchReader) => {
+            expectTypeOf(watched(ctx, "dst")?.options[0]?.meta).toEqualTypeOf<{ unit: string } | undefined>();
+            // @ts-expect-error — `nope` n'est pas dans la map
+            watched(ctx, "nope");
+        };
+        void typeOnly;
         // @ts-expect-error — `nope` n'est pas dans la map
         lockWhile({ watch: ["nope"], when: () => true });
+        // Sans argument de type ni formulaire, les noms ne retombent pas sur `string`.
+        // @ts-expect-error — la map par défaut n'a qu'un nom, qui est un message
+        behaviorsFor().lockWhile({ watch: ["src"], when: () => true });
         src.mount();
         dst.mount();
         form.mount();

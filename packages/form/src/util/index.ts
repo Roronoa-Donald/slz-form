@@ -7,4 +7,5 @@ export * from "./lockWhile";
 export * from "./hideWhen";
 export * from "./dependsOn";
 export * from "./lookup";
+export * from "./WatchReader";
 export * from "./behaviorsFor";
