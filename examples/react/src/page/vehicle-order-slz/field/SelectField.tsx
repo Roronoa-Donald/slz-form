@@ -7,8 +7,8 @@ import type { FieldProps, FieldsOfType } from "./FieldProps";
 
 /** Un select de la commande ; ses options viennent d'une réaction, statique ou distante. */
 export function SelectField(props: FieldProps<FieldsOfType<string>> & { placeholder?: string }) {
-    const { name, label, hint, initialValue, required, validator, behaviors, placeholder } = props;
-    const field = useField({ name, initialValue, required, requiredMessage: REQUIRED_MESSAGE, validator, behaviors });
+    const { name, label, hint, required, validator, behaviors, placeholder } = props;
+    const field = useField({ name, required, requiredMessage: REQUIRED_MESSAGE, validator, behaviors });
 
     if (field.hasFlag("invisible")) {
         return null;

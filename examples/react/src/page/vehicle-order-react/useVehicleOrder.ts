@@ -50,8 +50,15 @@ import {
 export type Status = "idle" | "submitting" | "submitted";
 export type Verdict = "valid" | "error" | "pending" | "unverified";
 
-export interface FieldView<V> {
-    readonly value: V;
+/**
+ * La vue d'un champ, typée par son **nom** : `field("customerPhone")` ne se passe
+ * pas à `<TextField name="customerEmail">`. Les gestionnaires sont des méthodes,
+ * pour qu'une vue d'un nom précis se lise comme la vue de n'importe quel champ
+ * du même type de valeur.
+ */
+export interface FieldView<K extends FieldName> {
+    readonly name: K;
+    readonly value: Values[K];
     readonly options: readonly Option[];
     readonly hidden: boolean;
     readonly locked: boolean;
@@ -61,8 +68,8 @@ export interface FieldView<V> {
     /** Le message à **afficher** : touché et en erreur. */
     readonly error: string | undefined;
     readonly verdict: Verdict;
-    readonly onChange: (next: V) => void;
-    readonly onBlur: () => void;
+    onChange(next: Values[K]): void;
+    onBlur(): void;
 }
 
 interface Lists {
@@ -735,9 +742,10 @@ export function useVehicleOrder(mode: OrderMode) {
         }
     }, [lists]);
 
-    const field = useCallback(<K extends FieldName>(name: K): FieldView<Values[K]> => {
+    const field = useCallback(<K extends FieldName>(name: K): FieldView<K> => {
         const verdict = verdicts[name]?.verdict ?? "valid";
         return {
+            name,
             value: values[name],
             options: optionsOf(name),
             hidden: hidden(name),

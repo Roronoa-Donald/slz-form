@@ -6,6 +6,9 @@ import { DebouncedValidator, IValidator, type ValidationContext, type Validation
  * vérifié à chaque frappe en édition, une fois par salve (B51), et tout de
  * suite en création. La décision est lue à chaque exécution, donc un même
  * champ change de régime quand le contexte change.
+ *
+ * Cette classe disparaît le jour où `DebouncedValidator` accepte un délai
+ * décidé par le contexte (voir « DebouncedValidator à délai fixe »).
  */
 export class DebouncedWhenValidator<T = string> extends IValidator<T> {
     override readonly watch: readonly string[];
@@ -14,7 +17,7 @@ export class DebouncedWhenValidator<T = string> extends IValidator<T> {
     private readonly immediate: IValidator<T>;
     private readonly deferred: DebouncedValidator<T>;
     private readonly when: (ctx: ValidationContext) => boolean;
-    private readonly unsubscribeInner: () => void;
+    private unsubscribe: (() => void) | null = null;
 
     constructor(inner: IValidator<T>, params: {
         delay: number;
@@ -29,7 +32,19 @@ export class DebouncedWhenValidator<T = string> extends IValidator<T> {
         this.when = params.when;
         this.watch = [...(inner.watch ?? []), ...(params.watch ?? [])];
         this.validateWhenEmpty = inner.validateWhenEmpty;
-        this.unsubscribeInner = inner.onStale(() => this.requestRevalidation());
+        this.listen();
+    }
+
+    /** Un seul abonnement, posé au besoin : le décorateur différé relaie déjà ce que la règle déclare périmé. */
+    private listen(): void {
+        if (this.unsubscribe === null) {
+            this.unsubscribe = this.deferred.onStale(() => this.requestRevalidation());
+        }
+    }
+
+    override runInto(value: T | undefined, report: ValidationReport, ctx: ValidationContext): void | Promise<void> {
+        this.listen();
+        return super.runInto(value, report, ctx);
     }
 
     protected validate(value: T, report: ValidationReport, ctx: ValidationContext): void | Promise<void> {
@@ -46,7 +61,8 @@ export class DebouncedWhenValidator<T = string> extends IValidator<T> {
     }
 
     detach(): void {
-        this.unsubscribeInner();
+        this.unsubscribe?.();
+        this.unsubscribe = null;
         this.deferred.detach();
     }
 }

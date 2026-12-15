@@ -1,9 +1,11 @@
 import { CheckboxInput } from "@/component/input";
 import { countRender } from "@/component/renderCounter";
-import type { FieldProps } from "./FieldProps";
+import type { FieldView } from "../useVehicleOrder";
+import type { FieldProps, FieldsOfType } from "./FieldProps";
 
-export function CheckField(props: FieldProps<boolean | undefined>) {
-    const { mode, name, label, hint, field } = props;
+export function CheckField<K extends FieldsOfType<boolean>>(props: FieldProps<K>) {
+    const { mode, name, label, hint } = props;
+    const field: FieldView<FieldsOfType<boolean>> = props.field;
     const renders = countRender(`react:${mode}:${name}`);
     if (field.hidden) {
         return null;

@@ -1,4 +1,4 @@
-import { lockWhile as lockWhileRaw, type FieldNameOf, type IBehavior } from "slz-form";
+import { lockWhile as lockWhileRaw, type BehaviorContext, type FieldNameOf, type IBehavior } from "slz-form";
 import {
     checkOrderNumber,
     getDealer,
@@ -24,7 +24,7 @@ import { form } from "./form";
  * chez le champ qui la porte.
  */
 
-const { lookup, loadOptions, suggest, prefill, lockWhile, hideWhen, watched } = orderBehaviors;
+const { lookup, loadOptions, suggest, lockWhile, hideWhen, watched } = orderBehaviors;
 const { clearOn, copyMeta, lockWhileBusy, loadOptionsThen, readOnly } = extraBehaviorsFor<VehicleOrderFields>();
 
 type Name = FieldNameOf<VehicleOrderFields>;
@@ -81,17 +81,31 @@ export const regionOptions = loadOptions({
 
 // ── n° de commande ────────────────────────────────────────────────────────
 /**
- * Numérotation automatique, en création : attribué au montage, repli
- * silencieux sur la saisie si l'appel échoue (B23, B52). Le toggle et le mode
- * sont lus au moment où le préremplissage rejoue : en édition le numéro
- * existe, rien n'est demandé, et `reset(valeur)` ne l'écrase pas.
+ * Numérotation automatique, en création : attribué au montage, verrouillé
+ * pendant l'appel, repli silencieux sur la saisie si l'appel échoue (B23, B52).
+ * Le mode et le toggle sont lus quand le montage rejoue, et le mode est relu
+ * après l'appel : une ouverture en édition pendant l'attente ne pose rien. En
+ * édition le numéro existe, rien n'est demandé, et `reset(valeur)` ne
+ * l'écrase pas. Écrit à la main parce que `prefill` ne relit pas le contexte
+ * après son appel.
  */
-export const orderNumberAssigned = prefill({
-    field: "orderNumber",
-    fetch: () => (context("mode") === "create" && context("autoNumbering") === true
-        ? nextOrderNumber()
-        : Promise.resolve(undefined)),
-});
+export const orderNumberAssigned: IBehavior<string> = {
+    onMount: async (ctx: BehaviorContext<string>) => {
+        if (context("mode") !== "create" || context("autoNumbering") !== true || ctx.getValue() !== undefined) {
+            return ctx.state.idle().unlock();
+        }
+        ctx.push(ctx.state.loading().lock());
+        try {
+            const number = await nextOrderNumber();
+            if (!ctx.signal.aborted && context("mode") === "create" && ctx.getValue() === undefined) {
+                ctx.setValue(number);
+            }
+        } catch {
+            // Le champ reste libre : un numéro non attribué n'est pas une erreur de validation.
+        }
+        return ctx.state.idle().unlock();
+    },
+};
 const ORDER_NUMBER_LOCK_WATCH: readonly Name[] = ["autoNumbering", "mode", "channel"];
 /**
  * Verrouillé une fois attribué automatiquement, ou en édition sur le web (B23,

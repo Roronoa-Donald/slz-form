@@ -20,6 +20,7 @@ interface ApiState {
 
 let state: ApiState = { options: {}, counters: new Map() };
 const resets: Array<() => void> = [];
+const inflight = new Set<Promise<unknown>>();
 
 /** Complète la configuration en cours : une latence, une panne. */
 export function configureApi(options: ApiOptions): void {
@@ -44,8 +45,22 @@ export function onReset(reset: () => void): void {
     resets.push(reset);
 }
 
+/** Se résout quand plus aucun appel n'est en vol : ce qu'un test attend au lieu d'un délai. */
+export async function apiIdle(): Promise<void> {
+    while (inflight.size > 0) {
+        await Promise.allSettled([...inflight]);
+    }
+}
+
 /** Un appel au serveur : compté, retardé, puis calculé ou échoué. */
-export async function call<R>(operation: ApiOperation, argument: string, compute: () => R): Promise<R> {
+export function call<R>(operation: ApiOperation, argument: string, compute: () => R): Promise<R> {
+    const pending = perform(operation, argument, compute);
+    inflight.add(pending);
+    void pending.finally(() => inflight.delete(pending)).catch(() => undefined);
+    return pending;
+}
+
+async function perform<R>(operation: ApiOperation, argument: string, compute: () => R): Promise<R> {
     const current = state;
     current.counters.set(operation, (current.counters.get(operation) ?? 0) + 1);
     const latency = current.options.latency?.(operation, argument) ?? 0;

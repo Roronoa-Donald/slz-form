@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useReducer } from "react";
 import { DebugOverlay } from "@/component/DebugOverlay";
 import { compactPlate, formatPlate, type OrderMode, type VehicleOrderRecord } from "@/form/vehicle-order";
 import {
@@ -43,7 +43,7 @@ import {
 } from "./behaviors";
 import { ContextBar } from "./ContextBar";
 import { CheckField, NumberField, Row, Section, SelectField, TextField, WitnessedSection } from "./field";
-import { openOrder, server } from "./form";
+import { openOrder, orderMode, server } from "./form";
 import { OrderActions } from "./OrderActions";
 import { OrderDebug } from "./OrderDebug";
 import {
@@ -68,8 +68,15 @@ const plateInput = (typed: string) => compactPlate(typed.replace(/[^A-Za-z0-9-]/
  * change, et un champ existe en création seulement (B12).
  */
 export function OrderForm({ mode, record }: { mode: OrderMode; record?: VehicleOrderRecord }) {
-    // Avant que les champs se montent : ils rejouent leurs réactions sur des
-    // valeurs déjà là, et l'écran n'affiche jamais le formulaire vide (B4).
+    // Les champs se sont déclarés en rendant ; avant qu'ils se montent, le
+    // formulaire est ouvert et l'enregistrement posé : leurs réactions rejouent
+    // sur des valeurs déjà là (B4). Ils ont rendu l'état d'avant, et leur
+    // souscription ne relit le formulaire qu'après la peinture : la page écoute
+    // donc le mode **avant** d'ouvrir, et l'ouverture, qui le change, la fait
+    // re-rendre dans le même tour, avant la peinture. Voir « impossible de
+    // semer des valeurs avant déclaration ».
+    const [, rerender] = useReducer((count: number) => count + 1, 0);
+    useLayoutEffect(() => orderMode.listen(rerender), []);
     useLayoutEffect(() => {
         openOrder(mode, record);
     }, [mode, record]);

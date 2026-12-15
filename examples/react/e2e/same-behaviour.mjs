@@ -35,6 +35,20 @@ const observe = async (label) => {
     return `${JSON.stringify(value)} ${disabled ? "locked" : "open"} opts=${options}${errorShown ? ` error=${errorShown}` : ""}`;
 };
 const context = (index) => page.locator(".context-bar select").nth(index);
+/**
+ * Plus rien en vol : ni loader d'enregistrement, ni spinner sur un champ, ni
+ * « en vol » dans la barre. Les deux implémentations posent leur état de
+ * chargement dès la frappe, débounce compris ; le court délai laisse React
+ * poser ce que l'action vient de déclencher.
+ */
+const settle = async () => {
+    await page.waitForTimeout(50);
+    await page.waitForFunction(
+        () => document.querySelector(".oform .loader, .ofield__spinner, .chip--loading") === null,
+        null,
+        { timeout: 15_000 },
+    );
+};
 const toggle = (text) => page.locator(".context-bar label", { hasText: text }).locator("input");
 
 const LABELS = ["Rechercher dans l'équipe", "N° de commande", "Code parrainage", "Email", "Téléphone", "Contact", "Pays de livraison", "Région",
@@ -57,133 +71,141 @@ const snapshot = async (step) => {
 async function scenario(tab) {
     const steps = [];
     await page.goto(`${BASE_URL}/?tab=${tab}`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(1500);
+    await page.waitForSelector(".ofield");
+    await settle();
     steps.push(await snapshot("mount"));
 
     await toggle("Numérotation auto").uncheck();
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("auto off"));
 
     await control("N° de commande").fill("CMD-1001");
     await control("N° de commande").blur();
-    await page.waitForTimeout(1500);
+    await settle();
     steps.push(await snapshot("taken number"));
 
     await control("N° de commande").fill("CMD-2001");
-    await page.waitForTimeout(1500);
+    await settle();
     steps.push(await snapshot("draft number → customer prefilled"));
 
     await control("N° de commande").fill("bad");
-    await page.waitForTimeout(300);
+    await settle();
     steps.push(await snapshot("bad format"));
     await control("N° de commande").fill("CMD-4242");
-    await page.waitForTimeout(1500);
+    await settle();
 
     await control("Pays de livraison").selectOption("FR");
-    await page.waitForTimeout(800);
+    await settle();
     await control("Code postal").fill("75001");
     await control("Ville").fill("Paris");
     await control("Plaque").fill("ab-123-cd");
-    await page.waitForTimeout(200);
+    await settle();
     steps.push(await snapshot("FR + postcode/city/plate"));
 
     await control("Pays de livraison").selectOption("CH");
-    await page.waitForTimeout(800);
+    await settle();
     steps.push(await snapshot("country change → cleared"));
 
     await control("Marque").selectOption("aurora");
-    await page.waitForTimeout(800);
+    await settle();
     await control("Modèle").selectOption("aurora-gt");
-    await page.waitForTimeout(800);
+    await settle();
     steps.push(await snapshot("brand → model → single trim"));
 
     await control("Pack d'options").selectOption("nav");
     await control("Version").selectOption("suv-2.0");
-    await page.waitForTimeout(200);
+    await settle();
     steps.push(await snapshot("pack + version derived"));
 
     await control("Rechercher dans l'équipe").fill("al");
-    await page.waitForTimeout(1200);
+    await settle();
     steps.push(await snapshot("advisor search"));
     await control("Conseiller").selectOption("a-3");
-    await page.waitForTimeout(1200);
+    await settle();
     steps.push(await snapshot("inactive advisor"));
     await control("Rechercher dans l'équipe").fill("");
-    await page.waitForTimeout(1200);
+    await settle();
     await control("Conseiller").selectOption("a-1");
-    await page.waitForTimeout(1200);
+    await settle();
 
     await control("Financement").check();
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("financing without amount"));
 
     await context(0).selectOption("salesManager");
-    await page.waitForTimeout(100);
+    await settle();
     await control("Mensualité").fill("350");
     await control("Note interne").fill("ok");
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("sales manager"));
 
     await context(1).selectOption("web");
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("web channel"));
     await context(1).selectOption("dealer");
     await toggle("reprise").uncheck();
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("trade-in toggle off"));
     await toggle("reprise").check();
 
     await control("Recherche par nom").fill("ga");
-    await page.waitForTimeout(900);
+    await settle();
     const suggestions = await page.locator("datalist option").count();
     await control("Recherche par nom").fill("d-1");
-    await page.waitForTimeout(1800);
+    await settle();
     steps.push({ ...(await snapshot("dealer picked")), suggestions });
 
     await page.locator(".actions button", { hasText: "Simuler" }).click();
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("422"));
 
     await control("N° de commande").fill("CMD-4243");
-    await page.waitForTimeout(1500);
+    await settle();
     await page.locator(".actions button").first().click();
-    await page.waitForTimeout(2500);
+    await settle();
     steps.push(await snapshot("submit"));
 
     await page.locator(".actions button", { hasText: "Réinitialiser" }).click();
-    await page.waitForTimeout(1500);
+    await settle();
     steps.push(await snapshot("reset"));
 
     // aller-retour de mode : un formulaire neuf à chaque fois, rien ne survit
     await toggle("Numérotation auto").uncheck();
     await control("Email").fill("retour@example.com");
     await page.locator(".mode-switch .tab", { hasText: "Modifier" }).click();
-    await page.waitForTimeout(300);
+    await settle();
     await page.locator(".mode-switch .tab", { hasText: "Nouvelle" }).click();
-    await page.waitForTimeout(1500);
+    await settle();
     steps.push(await snapshot("back to create"));
 
     // édition
     await page.locator(".mode-switch .tab", { hasText: "Modifier" }).click();
-    await page.waitForTimeout(2500);
+    await settle();
     steps.push(await snapshot("edit loaded"));
+    await page.locator(".actions button", { hasText: "Réinitialiser" }).click();
+    await settle();
+    steps.push(await snapshot("edit reset"));
+    await page.locator(".mode-switch .tab", { hasText: "Nouvelle" }).click();
+    await settle();
+    await page.locator(".mode-switch .tab", { hasText: "Modifier" }).click();
+    await settle();
     await control("Recherche par nom").fill("d-1");
-    await page.waitForTimeout(1800);
+    await settle();
     steps.push(await snapshot("edit + dealer picked"));
     await context(1).selectOption("web");
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("edit + web"));
     await context(1).selectOption("dealer");
     await toggle("livrée").check();
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("edit + delivered"));
     await toggle("livrée").uncheck();
     await context(0).selectOption("trainee");
-    await page.waitForTimeout(100);
+    await settle();
     steps.push(await snapshot("edit + trainee"));
     await context(0).selectOption("seller");
     await page.locator(".actions button").first().click();
-    await page.waitForTimeout(2500);
+    await settle();
     steps.push(await snapshot("edit submit"));
     return steps;
 }

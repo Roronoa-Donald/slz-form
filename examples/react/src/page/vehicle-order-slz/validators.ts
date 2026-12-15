@@ -15,10 +15,8 @@ import {
 
 const { watched } = orderBehaviors;
 
-/**
- * Les règles, une instance par champ : un validateur porte l'état de sa
- * dernière passe, il n'est pas partagé entre deux champs.
- */
+// Les règles, une instance par champ : un validateur porte l'état de sa
+// dernière passe, il n'est pas partagé entre deux champs.
 
 const MODE: readonly FieldNameOf<VehicleOrderFields>[] = ["mode"];
 

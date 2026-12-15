@@ -11,7 +11,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiCalls, configureApi, resetApi, SAMPLE_RECORD, savedOrders, type ApiOptions } from "@/api/vehicle-order";
 import {
     ADVISOR_INACTIVE,
@@ -28,8 +28,8 @@ import { OrderForm as SlzOrderForm } from "@/page/vehicle-order-slz/OrderForm";
 import {
     blur,
     button,
+    shell,
     choose,
-    control,
     disabled,
     errorShown,
     hasButton,
@@ -46,7 +46,7 @@ import {
     suggestionsOf,
     tick,
     toggle,
-    type,
+    typeInto,
     validity,
     valueOf,
     visible,
@@ -71,10 +71,17 @@ const SWISS_RECORD: VehicleOrderRecord = { ...SAMPLE_RECORD, deliveryCountry: "C
 
 describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
     beforeEach(() => {
+        // Les temporisations (latences simulées, débounces) tournent sur une horloge
+        // contrôlée qui suit aussi le temps réel : `wait(ms)` avance exactement de
+        // `ms`, et les attentes `waitFor` continuent de fonctionner.
+        vi.useFakeTimers({ shouldAdvanceTime: true });
         resetApi();
         configureApi({ latency: () => 0 });
     });
-    afterEach(cleanup);
+    afterEach(() => {
+        cleanup();
+        vi.useRealTimers();
+    });
 
     /** Ouvre la page dans un mode ; en édition, attend que l'enregistrement soit à l'écran. */
     async function open(mode: OrderMode = "create", api: ApiOptions = {}) {
@@ -90,7 +97,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
     async function fillValid() {
         toggle("Numérotation auto", false);
         await settled();
-        type("N° de commande", "CMD-2999");
+        typeInto("N° de commande", "CMD-2999");
         choose("Pays de livraison", "FR");
         await waitFor(() => expect(optionValues("Marque")).toHaveLength(3));
         choose("Marque", "aurora");
@@ -117,8 +124,10 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("edit");
             await settled();
             expect(valueOf("Téléphone")).toBe("+33612345678");
-            expect(errorShown("Téléphone")).toBeUndefined();
             expect(valueOf("Devise")).toBe("EUR");
+            // Chargé, pas touché : aucun champ ne s'allume, même ceux qui ont une règle.
+            expect(document.querySelectorAll(".ofield--error, .ocheck--error")).toHaveLength(0);
+            expect(document.querySelectorAll(".chip--touched")).toHaveLength(0);
         });
 
         it("B3 — 🐛 l'état se resynchronise quand l'enregistrement change", async () => {
@@ -135,7 +144,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it.fails("B3 — 🕳️ « Réinitialiser » ne revient pas à l'enregistrement chargé : pas de nouvelle valeur initiale", async () => {
             await open("edit");
             await settled();
-            type("Contact", "brouillon");
+            typeInto("Contact", "brouillon");
             fireEvent.click(button("Réinitialiser"));
             await settled();
             expect(valueOf("Contact")).toBe("Ada Lovelace");
@@ -143,14 +152,30 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
 
         it("B4 — le formulaire d'édition n'apparaît qu'une fois l'enregistrement chargé, déjà rempli", async () => {
             configureApi({ latency: (operation) => (operation === "getOrder" ? 60 : 0) });
-            render(<Page />);
-            fireEvent.click(screen.getByText("Modifier CMD-1001"));
-            expect(screen.getByText(/Chargement de la commande/)).toBeInTheDocument();
-            expect(visible("N° de commande")).toBe(false);
-            await waitFor(() => expect(visible("N° de commande")).toBe(true));
-            // Dès le premier affichage, les valeurs sont là : pas de formulaire vide entre-temps.
-            expect(valueOf("N° de commande")).toBe("CMD-1001");
-            expect(valueOf("Email")).toBe("ada@example.com");
+            // Ce que le navigateur aurait peint : la valeur du n° **à sa première insertion** dans le document.
+            const inserted: string[] = [];
+            const observer = new MutationObserver(() => {
+                if (inserted.length === 0) {
+                    const shellOf = shell("N° de commande");
+                    const input = shellOf?.querySelector("input");
+                    if (input instanceof HTMLInputElement) {
+                        inserted.push(input.value);
+                    }
+                }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+            try {
+                render(<Page />);
+                fireEvent.click(screen.getByText("Modifier CMD-1001"));
+                expect(screen.getByText(/Chargement de la commande/)).toBeInTheDocument();
+                expect(visible("N° de commande")).toBe(false);
+                await waitFor(() => expect(visible("N° de commande")).toBe(true));
+                await Promise.resolve();
+                expect(inserted).toEqual(["CMD-1001"]);
+                expect(valueOf("Email")).toBe("ada@example.com");
+            } finally {
+                observer.disconnect();
+            }
         });
     });
 
@@ -220,7 +245,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
                 expect(visible(label), label).toBe(false);
             }
             expect(visible("Pays de livraison")).toBe(true);
-            type("Contact", "Ada");
+            typeInto("Contact", "Ada");
             expect(valueOf("Contact")).toBe("Ada");
             expect(disabled("Contact")).toBe(false);
             expect(hasButton("Créer la commande")).toBe(false);
@@ -230,7 +255,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B15 — un champ dérivé, en lecture seule, rempli par le concessionnaire choisi", async () => {
             await open();
             expect(disabled("Adresse")).toBe(true);
-            type("Recherche par nom", "d-2");
+            typeInto("Recherche par nom", "d-2");
             await waitFor(() => expect(valueOf("Adresse")).toBe("2 place de la Gare, Lyon"));
         });
 
@@ -252,7 +277,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("en édition, choisir un concessionnaire ne réécrit pas le pays verrouillé", async () => {
             await open("edit");
             await settled();
-            type("Recherche par nom", "d-3"); // Autohaus Nord, DE
+            typeInto("Recherche par nom", "d-3"); // Autohaus Nord, DE
             await waitFor(() => expect(valueOf("Nom")).toBe("Autohaus Nord"));
             await settled();
             expect(valueOf("Pays de livraison")).toBe("FR");
@@ -322,7 +347,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("create", { latency: (operation) => (operation === "checkOrderNumber" ? 80 : 0) });
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-2001");
+            typeInto("N° de commande", "CMD-2001");
             await waitFor(() => expect(loading("N° de commande")).toBe(true), { interval: 2 });
             expect(disabled("Email")).toBe(true);
             expect(disabled("Téléphone")).toBe(true);
@@ -381,9 +406,9 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await settled();
             choose("Pays de livraison", "FR");
             await settled();
-            type("Code postal", "75001");
-            type("Ville", "Paris");
-            type("Plaque", "AB123CD");
+            typeInto("Code postal", "75001");
+            typeInto("Ville", "Paris");
+            typeInto("Plaque", "AB123CD");
             expect(optionValues("Région")).toEqual(["idf", "ara"]);
 
             choose("Pays de livraison", "DE");
@@ -411,7 +436,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await settled();
             choose("Pays de livraison", "FR");
             tick("Reprise de l'ancien véhicule", true);
-            type("Plaque reprise", "AB-123-CD");
+            typeInto("Plaque reprise", "AB-123-CD");
             await settled();
             expect(errorShown("Plaque reprise")).toBeUndefined();
 
@@ -494,7 +519,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B36 — un résultat externe remplit nom, code, adresse et pays ; les dépendants du pays suivent", async () => {
             await open();
             await settled();
-            type("Recherche par nom", "d-3");
+            typeInto("Recherche par nom", "d-3");
             await waitFor(() => expect(valueOf("Nom")).toBe("Autohaus Nord"));
             await settled();
             expect(valueOf("Code")).toBe("NOR03");
@@ -506,13 +531,13 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B37 — deux champs de recherche remplissent le même ensemble, et la dernière recherche gagne", async () => {
             await open();
             await settled();
-            type("Recherche par code", "d-4");
+            typeInto("Recherche par code", "d-4");
             await waitFor(() => expect(valueOf("Nom")).toBe("Motor Sur"));
             await settled();
             expect(valueOf("Pays de livraison")).toBe("ES");
 
             // Un choix par nom après un choix par code remplace le concessionnaire.
-            type("Recherche par nom", "d-1");
+            typeInto("Recherche par nom", "d-1");
             await waitFor(() => expect(valueOf("Nom")).toBe("Garage du Lac"));
             await settled();
             expect(valueOf("Code")).toBe("LAC01");
@@ -525,16 +550,16 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B38 B39 — recherche externe : minimum de caractères, debounce, résultats normalisés, frappe jamais bloquée", async () => {
             await open();
             await settled();
-            type("Recherche par nom", "g");
-            type("Recherche par nom", "ga");
-            type("Recherche par nom", "gar");
+            typeInto("Recherche par nom", "g");
+            typeInto("Recherche par nom", "ga");
+            typeInto("Recherche par nom", "gar");
             expect(loading("Recherche par nom")).toBe(true);
             expect(disabled("Recherche par nom")).toBe(false);
             await waitFor(() => expect(suggestionsOf("Recherche par nom")).toHaveLength(2));
             expect(apiCalls("searchDealers")).toBe(1);
             expect(suggestionsOf("Recherche par nom")).toContain("d-1");
 
-            type("Recherche par nom", "g");
+            typeInto("Recherche par nom", "g");
             await waitFor(() => expect(suggestionsOf("Recherche par nom")).toHaveLength(0));
             expect(apiCalls("searchDealers")).toBe(1);
         });
@@ -542,12 +567,12 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B40 — 🐛 soumettre fait partir le différé sans attendre ; effacer ne vide pas les champs préremplis", async () => {
             await open();
             await fillValid();
-            type("N° de commande", "CMD-2001");
+            typeInto("N° de commande", "CMD-2001");
             await submit();
             expect(message()).toMatch(/Enregistré/);
             expect(valueOf("Email")).toBe("ada@example.com");
 
-            type("N° de commande", "");
+            typeInto("N° de commande", "");
             await wait(350);
             expect(valueOf("Email")).toBe("ada@example.com");
         });
@@ -556,8 +581,8 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("create", { latency: (operation, argument) => (operation === "checkOrderNumber" && argument === "CMD-1001" ? 80 : 0) });
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-1001"); // pris, lent
-            type("N° de commande", "CMD-2999"); // libre, rapide
+            typeInto("N° de commande", "CMD-1001"); // pris, lent
+            typeInto("N° de commande", "CMD-2999"); // libre, rapide
             await wait(120);
             await settled();
             expect(errorShown("N° de commande")).toBeUndefined();
@@ -567,8 +592,8 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open();
             await settled();
             expect(apiCalls("listAdvisors")).toBe(1);
-            type("Rechercher dans l'équipe", "a");
-            type("Rechercher dans l'équipe", "al");
+            typeInto("Rechercher dans l'équipe", "a");
+            typeInto("Rechercher dans l'équipe", "al");
             expect(loading("Conseiller")).toBe(true);
             expect(disabled("Conseiller")).toBe(false);
             await waitFor(() => expect(optionLabels("Conseiller")).toContain("Alan"));
@@ -598,7 +623,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             const payload = savedOrders()[0]?.payload;
             expect(payload !== undefined && "advisorId" in payload ? payload.advisorId : undefined).toBe("a-1");
 
-            type("Rechercher dans l'équipe", "al");
+            typeInto("Rechercher dans l'équipe", "al");
             await waitFor(() => expect(optionValues("Conseiller")).toContain("a-3"));
             choose("Conseiller", "a-3"); // inactif
             await submit();
@@ -609,10 +634,10 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open();
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-1001");
+            typeInto("N° de commande", "CMD-1001");
             await waitFor(() => expect(errorShown("N° de commande")).toBe(ORDER_NUMBER_TAKEN));
 
-            type("N° de commande", "CMD-2001");
+            typeInto("N° de commande", "CMD-2001");
             await waitFor(() => expect(valueOf("Email")).toBe("ada@example.com"));
             await settled();
             expect(errorShown("N° de commande")).toBeUndefined();
@@ -625,11 +650,11 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("create", { latency: (operation) => (operation === "getDealer" ? 80 : 0) });
             toggle("Numérotation auto", false);
             await settled();
-            type("Email", "me@example.com");
-            type("N° de commande", "CMD-2001");
+            typeInto("Email", "me@example.com");
+            typeInto("N° de commande", "CMD-2001");
             await waitFor(() => expect(valueOf("Email")).toBe("ada@example.com"));
 
-            type("Recherche par nom", "d-1");
+            typeInto("Recherche par nom", "d-1");
             await waitFor(() => expect(loading("Nom")).toBe(true), { interval: 2 });
             expect(disabled("Nom")).toBe(true); // figé pendant l'appel : la saisie ne peut pas le contredire
             await waitFor(() => expect(valueOf("Nom")).toBe("Garage du Lac"));
@@ -640,9 +665,9 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("create", { latency: (operation, argument) => (operation === "checkOrderNumber" && argument === "CMD-2001" ? 500 : 0) });
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-2001");
+            typeInto("N° de commande", "CMD-2001");
             await wait(320);
-            type("N° de commande", "CMD-2002");
+            typeInto("N° de commande", "CMD-2002");
             await waitFor(() => expect(valueOf("Contact")).toBe("Grace"));
             await wait(600);
             await settled();
@@ -654,7 +679,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open();
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-1001");
+            typeInto("N° de commande", "CMD-1001");
             await settled();
             expect(errorShown("N° de commande")).toBe(ORDER_NUMBER_TAKEN);
         });
@@ -663,7 +688,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("create", { fail: (operation) => operation === "checkOrderNumber" });
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-2999");
+            typeInto("N° de commande", "CMD-2999");
             await settled();
             expect(loading("N° de commande")).toBe(false);
             expect(errorShown("N° de commande")).toBe(UNVERIFIED_MESSAGE);
@@ -676,15 +701,15 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open("edit");
             await settled();
             const before = apiCalls("checkOrderNumber");
-            type("N° de commande", "CMD-1");
-            type("N° de commande", "CMD-10");
-            type("N° de commande", "CMD-1002");
+            typeInto("N° de commande", "CMD-1");
+            typeInto("N° de commande", "CMD-10");
+            typeInto("N° de commande", "CMD-1002");
             expect(loading("N° de commande")).toBe(true);
             await settled();
             expect(apiCalls("checkOrderNumber") - before).toBe(1);
             expect(errorShown("N° de commande")).toBe(ORDER_NUMBER_TAKEN);
 
-            type("N° de commande", "CMD-1001"); // son propre numéro
+            typeInto("N° de commande", "CMD-1001"); // son propre numéro
             await settled();
             expect(errorShown("N° de commande")).toBeUndefined();
         });
@@ -694,7 +719,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await settled();
             expect(valueOf("N° de commande")).toBe("");
             expect(disabled("N° de commande")).toBe(false);
-            type("N° de commande", "CMD-2999");
+            typeInto("N° de commande", "CMD-2999");
             expect(valueOf("N° de commande")).toBe("CMD-2999");
         });
 
@@ -712,7 +737,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B54 — les listes sont chargées une fois au montage", async () => {
             await open();
             await settled();
-            type("Plaque", "AB123CD");
+            typeInto("Plaque", "AB123CD");
             choose("Pays de livraison", "FR");
             await settled();
             expect(apiCalls("listBrands")).toBe(1);
@@ -733,10 +758,10 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
 
         it("B56 — une erreur de format ne s'exprime que sur une valeur non vide", async () => {
             await open();
-            type("Email", "nope");
+            typeInto("Email", "nope");
             await settled();
             expect(errorShown("Email")).toBeDefined();
-            type("Email", "");
+            typeInto("Email", "");
             await settled();
             expect(errorShown("Email")).toBeUndefined();
         });
@@ -753,13 +778,13 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B58 B59 — un champ à trois états : vide, invalide, normalisé — la normalisation n'est pas dans la valeur", async () => {
             await open();
             await fillValid();
-            type("Téléphone", "");
+            typeInto("Téléphone", "");
             await settled();
             expect(errorShown("Téléphone")).toBeUndefined();
-            type("Téléphone", "abc");
+            typeInto("Téléphone", "abc");
             await settled();
             expect(errorShown("Téléphone")).toBeDefined();
-            type("Téléphone", "06 12 34 56 78");
+            typeInto("Téléphone", "06 12 34 56 78");
             await settled();
             expect(errorShown("Téléphone")).toBeUndefined();
             expect(valueOf("Téléphone")).toBe("06 12 34 56 78");
@@ -771,7 +796,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B60 B67 — stocké compact, affiché formaté, validé de façon tolérante", async () => {
             await open();
             await fillValid();
-            type("Plaque", "ab-123-cd");
+            typeInto("Plaque", "ab-123-cd");
             await settled();
             expect(valueOf("Plaque")).toBe("AB-123-CD");
             expect(errorShown("Plaque")).toBeUndefined();
@@ -783,23 +808,23 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B61 — la clé de contrôle du VIN est réelle, sur un champ facultatif", async () => {
             await open();
             for (const vin of ["1HGCM82633A004352", "1M8GDM9AXKP042788"]) {
-                type("VIN", vin);
+                typeInto("VIN", vin);
                 await settled();
                 expect(errorShown("VIN")).toBeUndefined();
             }
-            type("VIN", "1HGCM82634A004352");
+            typeInto("VIN", "1HGCM82634A004352");
             await settled();
             expect(errorShown("VIN")).toBeDefined();
-            type("VIN", "");
+            typeInto("VIN", "");
             await settled();
             expect(errorShown("VIN")).toBeUndefined();
         });
 
         it("B62 — saisie filtrée sur un jeu de caractères, 9 au plus", async () => {
             await open();
-            type("Plaque", "ab_123 cd!");
+            typeInto("Plaque", "ab_123 cd!");
             expect(valueOf("Plaque")).toBe("AB-123-CD");
-            type("Plaque", "ab-123-cd-xyz");
+            typeInto("Plaque", "ab-123-cd-xyz");
             expect(valueOf("Plaque")).toBe("AB-123-CD");
         });
 
@@ -810,7 +835,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             setRole("salesManager");
             expect(visible("Note interne")).toBe(true);
             await waitFor(() => expect(validity()).toBe("incomplet"));
-            type("Note interne", "RAS");
+            typeInto("Note interne", "RAS");
             await waitFor(() => expect(validity()).toBe("valide"));
         });
 
@@ -818,15 +843,15 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open();
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "CMD-1001");
+            typeInto("N° de commande", "CMD-1001");
             await waitFor(() => expect(errorShown("N° de commande")).toBe(ORDER_NUMBER_TAKEN));
 
             cleanup();
             await open("edit");
             await settled();
-            type("N° de commande", "CMD-1002");
+            typeInto("N° de commande", "CMD-1002");
             await waitFor(() => expect(errorShown("N° de commande")).toBe(ORDER_NUMBER_TAKEN));
-            type("N° de commande", "CMD-1001"); // le sien
+            typeInto("N° de commande", "CMD-1001"); // le sien
             await settled();
             expect(errorShown("N° de commande")).toBeUndefined();
         });
@@ -834,7 +859,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B65 — une référence vers un conseiller inactif bloque, même sur un champ facultatif", async () => {
             await open();
             await fillValid();
-            type("Rechercher dans l'équipe", "al"); // Alan n'est pas dans la première page
+            typeInto("Rechercher dans l'équipe", "al"); // Alan n'est pas dans la première page
             await waitFor(() => expect(optionValues("Conseiller")).toContain("a-3"));
             choose("Conseiller", "a-3");
             await waitFor(() => expect(errorShown("Conseiller")).toBe(ADVISOR_INACTIVE));
@@ -854,10 +879,10 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await open();
             toggle("Numérotation auto", false);
             await settled();
-            type("N° de commande", "nope");
+            typeInto("N° de commande", "nope");
             await settled();
             expect(errorShown("N° de commande")).toBeDefined();
-            type("N° de commande", "CMD-2999");
+            typeInto("N° de commande", "CMD-2999");
             await settled();
             expect(errorShown("N° de commande")).toBeUndefined();
         });
@@ -869,7 +894,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await waitFor(() => expect(errorShown("N° de commande")).toBe(SERVER_MESSAGE));
             expect(validity()).toBe("incomplet");
 
-            type("N° de commande", "CMD-2998");
+            typeInto("N° de commande", "CMD-2998");
             await waitFor(() => expect(validity()).toBe("valide"));
             expect(errorShown("N° de commande")).toBeUndefined();
         });
@@ -880,7 +905,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B70 — le payload est mis en forme : renommages, ids, `''` → `null`", async () => {
             await open();
             await fillValid();
-            type("Contact", "");
+            typeInto("Contact", "");
             tick("Financement", false);
             await submit();
             const payload = savedOrders()[0]?.payload;
@@ -898,13 +923,13 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         it("B71 — un champ masqué envoie sa valeur tant qu'il est monté", async () => {
             await open();
             await fillValid();
-            type("Recherche par nom", "d-1");
+            typeInto("Recherche par nom", "d-1");
             await waitFor(() => expect(valueOf("Code")).toBe("LAC01"));
             await settled();
             setChannel("web");
             setRole("salesManager"); // sur le web, seul le chef des ventes envoie tout
             expect(visible("Nom")).toBe(false);
-            type("Note interne", "RAS"); // obligatoire une fois visible (B63)
+            typeInto("Note interne", "RAS"); // obligatoire une fois visible (B63)
             await waitFor(() => expect(validity()).toBe("valide"));
             await submit();
             const payload = savedOrders()[0]?.payload;
@@ -939,7 +964,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             await fillValid();
             // Le serveur tombe entre le remplissage et l'envoi.
             configureApi({ fail: () => true });
-            type("N° de commande", "CMD-2998");
+            typeInto("N° de commande", "CMD-2998");
             await submit();
             expect(message()).toMatch(/Refusé/);
             expect(status()).toBe("idle");
@@ -960,7 +985,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             expect(savedOrders()).toHaveLength(1);
         });
 
-        it.todo("B79 — 🕳️ aucun suivi des modifications (`dirty`) dans slz-form");
+        it.todo("B79 — ⬜ aucun suivi des modifications (`dirty`) : ni l'une ni l'autre implémentation n'en tient");
 
         it("B80 — 🐛 une seule source de vérité par champ : la section témoin et le champ lisent le même état", async () => {
             await open();
@@ -976,18 +1001,41 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
 
     // ═══════════════════════════════════════════════════════════════════════
     describe("Remontage", () => {
-        it("un aller-retour de mode repart de zéro : rien ne survit", async () => {
+        it("un aller-retour de mode repart de zéro : rien ne survit, et le n° est demandé une fois par ouverture en création", async () => {
             await open();
-            toggle("Numérotation auto", false);
             await settled();
-            type("Email", "retour@example.com");
+            expect(valueOf("N° de commande")).toBe("CMD-3001");
+            typeInto("Email", "retour@example.com");
             fireEvent.click(screen.getByText("Modifier CMD-1001"));
             await waitFor(() => expect(valueOf("Email")).toBe("ada@example.com"));
+            await settled();
             fireEvent.click(screen.getByText("Nouvelle commande"));
             await waitFor(() => expect(visible("Code parrainage")).toBe(true));
             await settled();
             expect(valueOf("Email")).toBe("");
-            expect(control("N° de commande")).toBeInTheDocument();
+            expect(valueOf("N° de commande")).toBe("CMD-3002");
+            expect(apiCalls("nextOrderNumber")).toBe(2);
+        });
+
+        it("édition → Réinitialiser : le n° de commande est vide, aucun numéro n'est demandé", async () => {
+            await open("edit");
+            await settled();
+            const before = apiCalls("nextOrderNumber"); // la page s'ouvre en création, qui en a demandé un
+            fireEvent.click(button("Réinitialiser"));
+            await settled();
+            expect(valueOf("N° de commande")).toBe("");
+            expect(apiCalls("nextOrderNumber")).toBe(before);
+            expect(visible("Code parrainage")).toBe(false);
+        });
+
+        it("création → Réinitialiser : un nouveau numéro est demandé", async () => {
+            await open();
+            await settled();
+            expect(valueOf("N° de commande")).toBe("CMD-3001");
+            fireEvent.click(button("Réinitialiser"));
+            await settled();
+            expect(valueOf("N° de commande")).toBe("CMD-3002");
+            expect(apiCalls("nextOrderNumber")).toBe(2);
         });
     });
 });

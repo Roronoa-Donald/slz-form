@@ -1,7 +1,7 @@
 import { FormController, IValidator, type ValidationReport } from "slz-form";
 import { describe, expect, it } from "vitest";
 import { DebouncedWhenValidator } from "@/form/vehicle-order";
-import { until, wait } from "../helpers";
+import { until } from "../helpers";
 
 /** Compte ses passes, pour rendre le debounce mesurable. */
 class CountingValidator extends IValidator<string> {
@@ -49,7 +49,7 @@ describe("DebouncedWhenValidator", () => {
         field.change("b");
         field.change("bad");
         expect(field.hasFlag("loading")).toBe(true);
-        await wait(80);
+        await until(() => inner.runs > before); // la salve est partie
         await settled();
         expect(inner.runs - before).toBe(1);
         expect(field.snapshot.errors).toEqual(["bad"]);

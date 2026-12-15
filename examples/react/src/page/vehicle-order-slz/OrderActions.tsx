@@ -2,7 +2,7 @@ import { useState } from "react";
 import { saveOrder } from "@/api/vehicle-order";
 import { toVehicleOrderPatch, toVehicleOrderPayload, type OrderMode } from "@/form/vehicle-order";
 import { countRender } from "@/component/renderCounter";
-import { form, openOrder, server, useField, useForm } from "./form";
+import { form, resetOrder, server, useField, useForm } from "./form";
 
 /** À la place du bouton, pour un profil qui ne peut pas enregistrer (B14). */
 export const NO_RIGHTS_MESSAGE = "Vous n'avez pas les droits pour enregistrer cette commande.";
@@ -45,7 +45,7 @@ export function OrderActions({ mode }: { mode: OrderMode }) {
     };
 
     /** Retour aux valeurs initiales, dans le mode courant. */
-    const reset = () => openOrder(mode);
+    const reset = () => resetOrder(mode);
 
     return (
         <div className="actions">

@@ -6,8 +6,8 @@ import { errorOf } from "./errorOf";
 import type { FieldProps, FieldsOfType } from "./FieldProps";
 
 export function NumberField(props: FieldProps<FieldsOfType<number>> & { min?: number; step?: number }) {
-    const { name, label, hint, initialValue, required, validator, behaviors, min, step } = props;
-    const field = useField({ name, initialValue, required, requiredMessage: REQUIRED_MESSAGE, validator, behaviors });
+    const { name, label, hint, required, validator, behaviors, min, step } = props;
+    const field = useField({ name, required, requiredMessage: REQUIRED_MESSAGE, validator, behaviors });
 
     if (field.hasFlag("invisible")) {
         return null;

@@ -4,9 +4,9 @@
  */
 import { FormController } from "slz-form";
 import { beforeEach, describe, expect, it } from "vitest";
-import { configureApi, getDealer, resetApi } from "@/api/vehicle-order";
+import { apiIdle, configureApi, getDealer, resetApi } from "@/api/vehicle-order";
 import { orderBehaviors, type VehicleOrderFields } from "@/form/vehicle-order";
-import { until, wait } from "../helpers";
+import { until } from "../helpers";
 
 const { lookup } = orderBehaviors;
 
@@ -32,7 +32,7 @@ describe("Garanties du moteur", () => {
         search.change("d-1");
         await until(() => name.hasFlag("loading"));
         name.unmount();
-        await wait(100);
+        await apiIdle(); // la réponse arrive après le démontage
 
         expect(name.snapshot.value).toBeUndefined();
         expect(name.hasFlag("loading")).toBe(false);
@@ -52,7 +52,7 @@ describe("Garanties du moteur", () => {
         const extra = form.field("extra", { required: true });
         extra.mount();
         extra.change({});
-        await wait(20);
+        await until(() => extra.hasAny("valid", "error")); // la règle a conclu
         expect(extra.snapshot.errors).toHaveLength(1);
     });
 

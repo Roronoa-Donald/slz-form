@@ -1,5 +1,5 @@
 export { CheckField } from "./CheckField";
-export type { FieldProps } from "./FieldProps";
+export type { FieldProps, FieldsOfType } from "./FieldProps";
 export { NumberField } from "./NumberField";
 export { Row } from "./Row";
 export { Section } from "./Section";

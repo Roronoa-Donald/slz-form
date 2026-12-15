@@ -7,8 +7,8 @@ import type { FieldProps, FieldsOfType } from "./FieldProps";
 
 /** Case + libellé sur une ligne ; les flags à droite. */
 export function CheckField(props: FieldProps<FieldsOfType<boolean>>) {
-    const { name, label, hint, initialValue, required, validator, behaviors } = props;
-    const field = useField({ name, initialValue, required, requiredMessage: REQUIRED_MESSAGE, validator, behaviors });
+    const { name, label, hint, required, validator, behaviors } = props;
+    const field = useField({ name, required, requiredMessage: REQUIRED_MESSAGE, validator, behaviors });
     const renders = countRender(`order:${name}`);
 
     if (field.hasFlag("invisible")) {

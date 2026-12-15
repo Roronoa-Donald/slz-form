@@ -1,9 +1,11 @@
 import { SelectInput } from "@/component/input";
 import { OutlinedFieldShell } from "@/component/OutlinedFieldShell";
-import type { FieldProps } from "./FieldProps";
+import type { FieldView } from "../useVehicleOrder";
+import type { FieldProps, FieldsOfType } from "./FieldProps";
 
-export function SelectField(props: FieldProps<string | undefined> & { placeholder?: string }) {
-    const { mode, name, label, hint, field, placeholder } = props;
+export function SelectField<K extends FieldsOfType<string>>(props: FieldProps<K> & { placeholder?: string }) {
+    const { mode, name, label, hint, placeholder } = props;
+    const field: FieldView<FieldsOfType<string>> = props.field;
     if (field.hidden) {
         return null;
     }

@@ -1,9 +1,11 @@
 import { NumberInput } from "@/component/input";
 import { OutlinedFieldShell } from "@/component/OutlinedFieldShell";
-import type { FieldProps } from "./FieldProps";
+import type { FieldView } from "../useVehicleOrder";
+import type { FieldProps, FieldsOfType } from "./FieldProps";
 
-export function NumberField(props: FieldProps<number | undefined> & { min?: number; step?: number }) {
-    const { mode, name, label, hint, field, min, step } = props;
+export function NumberField<K extends FieldsOfType<number>>(props: FieldProps<K> & { min?: number; step?: number }) {
+    const { mode, name, label, hint, min, step } = props;
+    const field: FieldView<FieldsOfType<number>> = props.field;
     if (field.hidden) {
         return null;
     }

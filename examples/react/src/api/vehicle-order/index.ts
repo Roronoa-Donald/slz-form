@@ -1,6 +1,6 @@
 export type { ApiOperation } from "./ApiOperation";
 export { checkOrderNumber, type Customer, type OrderNumberCheck } from "./checkOrderNumber";
-export { apiCalls, configureApi, resetApi, type ApiOptions } from "./client";
+export { apiCalls, apiIdle, configureApi, resetApi, type ApiOptions } from "./client";
 export { demoLatency } from "./demoLatency";
 export { getAdvisor } from "./getAdvisor";
 export { getDealer } from "./getDealer";

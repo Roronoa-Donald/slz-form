@@ -11,7 +11,14 @@ import { form } from "../form";
  * après le rendu, quand l'enfant a déclaré le champ.
  */
 export function useWitness(name: FieldNameOf<VehicleOrderFields>): { hidden: boolean } {
-    const subscribe = useCallback((listener: () => void) => form.get(name)?.listen(listener) ?? (() => undefined), [name]);
+    const subscribe = useCallback((listener: () => void) => {
+        const witness = form.get(name);
+        if (witness === null) {
+            // La souscription se pose après le rendu : si le champ manque encore, aucun enfant ne le déclare.
+            throw new Error(`[demo] le témoin « ${name} » n'est déclaré par aucun champ de la section`);
+        }
+        return witness.listen(listener);
+    }, [name]);
     const hidden = useSyncExternalStore(subscribe, () => form.get(name)?.snapshot.hasFlag("invisible") ?? false);
     return { hidden };
 }

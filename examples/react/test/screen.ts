@@ -4,7 +4,7 @@
  * mêmes helpers servent aux deux.
  */
 import { act, fireEvent, waitFor } from "@testing-library/react";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 
 const sameLabel = (label: string, text: string): boolean => text.replace(/\s\*$/, "").trim() === label;
 
@@ -49,7 +49,7 @@ export const optionLabels = (label: string): string[] =>
 export const suggestionsOf = (label: string): string[] =>
     [...(shell(label)?.querySelectorAll("datalist option") ?? [])].map((option) => (option instanceof HTMLOptionElement ? option.value : ""));
 
-export const type = (label: string, text: string): void => {
+export const typeInto = (label: string, text: string): void => {
     fireEvent.change(control(label), { target: { value: text } });
 };
 export const choose = (label: string, value: string): void => {
@@ -114,7 +114,7 @@ export const settled = (timeout = 4000): Promise<void> =>
         expect(document.querySelectorAll(".chip--loading").length).toBe(0);
     }, { timeout });
 
-/** Laisse passer du temps réel, dans `act` pour que React pose ce qui arrive entre-temps. */
+/** Avance l'horloge contrôlée d'exactement `ms`, dans `act` pour que React pose ce qui arrive entre-temps. */
 export const wait = (ms: number): Promise<void> => act(async () => {
-    await new Promise<void>((resolve) => setTimeout(resolve, ms));
+    await vi.advanceTimersByTimeAsync(ms);
 });

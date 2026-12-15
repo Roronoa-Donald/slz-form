@@ -1,16 +1,18 @@
 import { TextInput, type TextKind } from "@/component/input";
 import { OutlinedFieldShell } from "@/component/OutlinedFieldShell";
-import type { FieldProps } from "./FieldProps";
+import type { FieldView } from "../useVehicleOrder";
+import type { FieldProps, FieldsOfType } from "./FieldProps";
 
 /** Le même champ texte que l'onglet slz-form, à un détail près : il reçoit une vue, il ne déclare rien. Aucun badge : il n'y a pas de flags, seulement des booléens. */
-export function TextField(props: FieldProps<string | undefined> & {
+export function TextField<K extends FieldsOfType<string>>(props: FieldProps<K> & {
     kind?: TextKind;
     placeholder?: string;
     suggest?: boolean;
     format?: (stored: string) => string;
     parse?: (typed: string) => string;
 }) {
-    const { mode, name, label, hint, field, kind, placeholder, suggest, format, parse } = props;
+    const { mode, name, label, hint, kind, placeholder, suggest, format, parse } = props;
+    const field: FieldView<FieldsOfType<string>> = props.field;
     if (field.hidden) {
         return null;
     }
