@@ -1,7 +1,7 @@
 import type { ValidationIssue } from "./ValidationIssue";
+import type { ValidatorStatus } from "./ValidatorStatus";
 
-export type ValidatorStatus = "pristine" | "loading" | "valid" | "error";
-
+/** L'état publié par un validator : son statut et ses constats. */
 export interface ValidatorState {
     readonly status: ValidatorStatus;
     readonly issues: readonly ValidationIssue[];

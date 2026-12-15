@@ -18,23 +18,19 @@ export class Issues {
         return new Issues(items);
     }
 
-    get list(): readonly ValidationIssue[] {
-        return this.items;
-    }
-
     /** Les messages bloquants seuls — les avertissements n'en font pas partie. */
     get errors(): readonly string[] {
         return this.items.filter((issue) => issue.severity === "error").map((issue) => issue.message);
     }
 
+    /** Les messages qui ne bloquent pas — la vue en fait ce qu'elle veut. */
+    get warnings(): readonly string[] {
+        return this.items.filter((issue) => issue.severity === "warning").map((issue) => issue.message);
+    }
+
     /** Au moins un constat bloquant. */
     get hasError(): boolean {
         return this.items.some((issue) => issue.severity === "error");
-    }
-
-    /** Un constat porte ce `code`. */
-    has(code: string): boolean {
-        return this.items.some((issue) => issue.code === code);
     }
 
     /** Mêmes constats, dans le même ordre : message, gravité et code. */

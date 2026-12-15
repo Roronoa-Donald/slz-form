@@ -1,11 +1,4 @@
-/**
- * Gravité d'un constat de validation.
- *
- * Seul `error` bloque. `warning` remonte à la vue sans peser sur la validité :
- * c'est ce qui permet un « ce code postal semble inhabituel » qui n'empêche pas
- * de soumettre.
- */
-export type IssueSeverity = "error" | "warning";
+import type { IssueSeverity } from "./IssueSeverity";
 
 /**
  * Un constat de validation.
@@ -17,9 +10,5 @@ export type IssueSeverity = "error" | "warning";
 export interface ValidationIssue {
     readonly message: string;
     readonly severity: IssueSeverity;
-    readonly code?: string;
-}
-
-export interface IssueMeta {
     readonly code?: string;
 }

@@ -1,5 +1,6 @@
 import { Issues } from "./Issues";
-import type { IssueMeta, ValidationIssue } from "./ValidationIssue";
+import type { IssueMeta } from "./IssueMeta";
+import type { ValidationIssue } from "./ValidationIssue";
 
 /**
  * Collecteur de constats remis à `validate`, propre à **une seule exécution**.
@@ -64,16 +65,11 @@ export class ValidationReport {
         return this.collected;
     }
 
-    /** Ce qui a été collecté, comme objet. */
-    get collectedIssues(): Issues {
-        return Issues.from(this.collected);
-    }
-
     get errors(): readonly string[] {
-        return this.collectedIssues.errors;
+        return Issues.from(this.collected).errors;
     }
 
     get hasError(): boolean {
-        return this.collectedIssues.hasError;
+        return Issues.from(this.collected).hasError;
     }
 }

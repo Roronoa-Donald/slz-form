@@ -4,7 +4,8 @@ import type { ValidationIssue } from "./ValidationIssue";
 import type { ValidationOptions } from "./ValidationOptions";
 import { ValidationReport } from "./ValidationReport";
 import type { ValidatorListener } from "./ValidatorListener";
-import type { ValidatorState, ValidatorStatus } from "./ValidatorState";
+import type { ValidatorState } from "./ValidatorState";
+import type { ValidatorStatus } from "./ValidatorStatus";
 
 /**
  * Autorité de validité pour un champ (invariant 13). Générique sur le type de
@@ -279,7 +280,7 @@ export abstract class IValidator<T = string> {
     }
 
     get errors(): readonly string[] {
-        return this.state.errors;
+        return Issues.from(this.state.issues).errors;
     }
 
     get firstError(): string | null {

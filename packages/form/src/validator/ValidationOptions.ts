@@ -1,3 +1,4 @@
+/** Ce que le champ impose à son validator, en plus des règles de celui-ci. */
 export interface ValidationOptions {
     required?: boolean;
     requiredMessage?: string;

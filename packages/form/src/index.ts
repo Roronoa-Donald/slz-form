@@ -36,10 +36,13 @@ export {
 export { IValidator } from "./validator/IValidator";
 export { ValidationReport } from "./validator/ValidationReport";
 export type { ValidationContext } from "./validator/ValidationContext";
-export type { IssueMeta, IssueSeverity, ValidationIssue } from "./validator/ValidationIssue";
+export type { IssueMeta } from "./validator/IssueMeta";
+export type { IssueSeverity } from "./validator/IssueSeverity";
+export type { ValidationIssue } from "./validator/ValidationIssue";
 export type { ValidationOptions } from "./validator/ValidationOptions";
 export type { ValidatorListener } from "./validator/ValidatorListener";
-export type { ValidatorState, ValidatorStatus } from "./validator/ValidatorState";
+export type { ValidatorState } from "./validator/ValidatorState";
+export type { ValidatorStatus } from "./validator/ValidatorStatus";
 export { DefaultValidator } from "./validator/DefaultValidator";
 export { DebouncedValidator } from "./validator/DebouncedValidator";
 export { ExternalValidator } from "./validator/ExternalValidator";
