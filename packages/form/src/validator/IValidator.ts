@@ -1,185 +1,11 @@
-import type { AnyFieldView } from "../field/FieldView";
-import type { FormView } from "../form/FormView";
-
-export type ValidatorStatus = "pristine" | "loading" | "valid" | "error";
-
-/**
- * Gravité d'un constat de validation.
- *
- * Seul `error` bloque. `warning` remonte à la vue sans peser sur la validité :
- * c'est ce qui permet un « ce code postal semble inhabituel » qui n'empêche pas
- * de soumettre.
- */
-export type IssueSeverity = "error" | "warning";
-
-/**
- * Un constat de validation.
- *
- * `code` est le point d'accroche du consommateur : router vers une snackbar
- * plutôt que sous le champ, traduire, regrouper. Le moteur le transporte et ne
- * s'en sert jamais — décider de l'affichage n'est pas son travail.
- */
-export interface ValidationIssue {
-    readonly message: string;
-    readonly severity: IssueSeverity;
-    readonly code?: string;
-}
-
-export interface IssueMeta {
-    readonly code?: string;
-}
-
-export interface ValidatorState {
-    readonly status: ValidatorStatus;
-    readonly issues: readonly ValidationIssue[];
-    /** Les messages bloquants seuls. Dérivé de `issues`, conservé par compatibilité. */
-    readonly errors: readonly string[];
-}
-
-export interface ValidationOptions {
-    required?: boolean;
-    requiredMessage?: string;
-    /**
-     * Traite `false` comme une valeur vide, pour les cases à cocher qui doivent
-     * être cochées. Sans cette option, `required` laisse passer `false` : c'est
-     * une valeur booléenne parfaitement renseignée.
-     */
-    requiredTrue?: boolean;
-}
-
-export type ValidatorListener = () => void;
-
-/**
- * Ce que porte un champ dont aucune règle n'a pu rendre de verdict.
- *
- * Bloquant — une valeur non vérifiée n'est pas une valeur acceptée — et muni
- * d'un `code`, pour que la vue le distingue d'un vrai refus.
- */
-const UNVERIFIED: ValidationIssue = Object.freeze({
-    message: "Validation unavailable",
-    severity: "error",
-    code: "unverified",
-});
-
-/**
- * Lecture du formulaire offerte à `validate` (invariants 8 et 9).
- *
- * Aucune méthode de mutation : le validator **juge**, il n'écrit pas. Et il ne
- * lit que ce qu'il a déclaré dans `watch` — `watched()` throw sur un nom non
- * déclaré, exactement comme pour un behavior (invariants 7 et 23).
- */
-export interface ValidationContext {
-    readonly name: string;
-    readonly form: FormView;
-    /**
-     * Avorté au démontage du champ, exactement comme celui d'un behavior.
-     * Une règle qui touche le réseau doit le passer à `fetch` et le vérifier
-     * après chaque `await` : sans ça, retirer vingt lignes d'une liste lance
-     * vingt requêtes orphelines.
-     */
-    readonly signal: AbortSignal;
-    watched(name: string): AnyFieldView | null;
-    /**
-     * Route l'échec d'une règle vers le formulaire (invariant 38).
-     *
-     * Injecté **au site du catch** : le validator ne journalise plus rien
-     * lui-même. La base l'appelle quand une règle asynchrone rejette, le
-     * composite quand un membre casse — chacun passe le nom de la règle fautive
-     * et l'objet levé, que le `FieldController` enveloppe dans un `EngineError`
-     * de `scope: "validator"`.
-     *
-     * Optionnel, et **absent du contexte détaché** : un validator appelé hors
-     * d'un formulaire n'a nulle part où router, et se tait — angle mort assumé.
-     */
-    reportFailure?(rule: string, error: unknown): void;
-}
-
-/**
- * Collecteur de constats remis à `validate`, propre à **une seule exécution**.
- *
- * Rien n'est accumulé sur l'instance du validator : deux validations async
- * concurrentes entremêleraient leurs messages sinon.
- */
-export class ValidationReport {
-    private readonly collected: ValidationIssue[] = [];
-    private failed = false;
-
-    error(message: string, meta?: IssueMeta): this {
-        this.collected.push({ message, severity: "error", code: meta?.code });
-        return this;
-    }
-
-    errorIf(invalid: boolean, message: string, meta?: IssueMeta): this {
-        if (invalid) {
-            this.error(message, meta);
-        }
-        return this;
-    }
-
-    /** Signale sans bloquer : `isValid` ignore les avertissements. */
-    warn(message: string, meta?: IssueMeta): this {
-        this.collected.push({ message, severity: "warning", code: meta?.code });
-        return this;
-    }
-
-    warnIf(suspect: boolean, message: string, meta?: IssueMeta): this {
-        if (suspect) {
-            this.warn(message, meta);
-        }
-        return this;
-    }
-
-    /**
-     * Marque la passe comme **interrompue** : une règle n'a pas pu conclure.
-     *
-     * Ce qui a été collecté reste vrai — un refus est un refus. Mais
-     * l'**absence** de refus ne prouve plus rien, et ne doit donc pas être
-     * publiée comme un verdict de validité.
-     */
-    fail(): this {
-        this.failed = true;
-        return this;
-    }
-
-    get interrupted(): boolean {
-        return this.failed;
-    }
-
-    /** Reprend des constats déjà formés — utilisé par la composition. */
-    add(issues: Iterable<ValidationIssue>): this {
-        for (const issue of issues) {
-            this.collected.push(issue);
-        }
-        return this;
-    }
-
-    get issues(): readonly ValidationIssue[] {
-        return this.collected;
-    }
-
-    get errors(): readonly string[] {
-        return errorsOf(this.collected);
-    }
-
-    get hasError(): boolean {
-        return this.collected.some((issue) => issue.severity === "error");
-    }
-}
-
-/** Les messages bloquants seuls — les avertissements n'en font pas partie. */
-export function errorsOf(issues: readonly ValidationIssue[]): readonly string[] {
-    return issues.filter((issue) => issue.severity === "error").map((issue) => issue.message);
-}
-
-export function sameIssues(a: readonly ValidationIssue[], b: readonly ValidationIssue[]): boolean {
-    return a.length === b.length && a.every((issue, i) => {
-        const other = b[i];
-        return other !== undefined
-            && issue.message === other.message
-            && issue.severity === other.severity
-            && issue.code === other.code;
-    });
-}
+import { Issues } from "./Issues";
+import type { ValidationContext } from "./ValidationContext";
+import type { ValidationIssue } from "./ValidationIssue";
+import type { ValidationOptions } from "./ValidationOptions";
+import { ValidationReport } from "./ValidationReport";
+import type { ValidatorListener } from "./ValidatorListener";
+import type { ValidatorState } from "./ValidatorState";
+import type { ValidatorStatus } from "./ValidatorStatus";
 
 /**
  * Autorité de validité pour un champ (invariant 13). Générique sur le type de
@@ -189,6 +15,34 @@ export function sameIssues(a: readonly ValidationIssue[], b: readonly Validation
  * Les behaviors ne décident jamais de la validité ; ils y réagissent.
  */
 export abstract class IValidator<T = string> {
+    /**
+     * Ce que porte un champ dont aucune règle n'a pu rendre de verdict.
+     *
+     * Bloquant — une valeur non vérifiée n'est pas une valeur acceptée — et muni
+     * d'un `code`, pour que la vue le distingue d'un vrai refus.
+     */
+    private static readonly UNVERIFIED: ValidationIssue = Object.freeze({
+        message: "Validation unavailable",
+        severity: "error",
+        code: "unverified",
+    });
+
+    private static makeState(status: ValidatorStatus, issues: readonly ValidationIssue[]): ValidatorState {
+        return { status, issues, errors: Issues.from(issues).errors };
+    }
+
+    /** Contexte de repli quand un validator est appelé hors d'un formulaire. */
+    private static detachedContext(): ValidationContext {
+        return {
+            name: "<detached>",
+            form: { name: "<detached>", status: "idle", field: () => null, values: () => ({}) },
+            signal: new AbortController().signal,
+            watched: () => null,
+            // Pas de `reportFailure` : un validator appelé hors d'un formulaire n'a
+            // nulle part où router son échec. Silence détaché, assumé.
+        };
+    }
+
     /**
      * Champs que ce validator lit pour statuer. Le FieldController les agrège
      * dans le graphe de dépendances, ce qui déclenche une **revalidation
@@ -208,7 +62,7 @@ export abstract class IValidator<T = string> {
      */
     readonly validateWhenEmpty?: boolean;
 
-    private state: ValidatorState = makeState("pristine", []);
+    private state: ValidatorState = IValidator.makeState("pristine", []);
     private options: ValidationOptions = {};
     private readonly listeners = new Set<ValidatorListener>();
     /**
@@ -257,7 +111,7 @@ export abstract class IValidator<T = string> {
         };
     }
 
-    async handle(value: T | undefined, ctx: ValidationContext = detachedContext()): Promise<ValidatorState> {
+    async handle(value: T | undefined, ctx: ValidationContext = IValidator.detachedContext()): Promise<ValidatorState> {
         const run = ++this.run;
         const report = new ValidationReport();
         const empty = this.isEmpty(value);
@@ -282,7 +136,7 @@ export abstract class IValidator<T = string> {
             report.fail();
         }
         if (pending instanceof Promise) {
-            this.setState(makeState("loading", this.state.issues));
+            this.setState(IValidator.makeState("loading", this.state.issues));
             this.inflight = report;
             try {
                 await pending;
@@ -349,14 +203,14 @@ export abstract class IValidator<T = string> {
      */
     private publish(report: ValidationReport): void {
         if (report.hasError) {
-            this.setState(makeState("error", [...report.issues]));
+            this.setState(IValidator.makeState("error", [...report.issues]));
             return;
         }
         if (report.interrupted) {
-            this.setState(makeState("error", [...report.issues, UNVERIFIED]));
+            this.setState(IValidator.makeState("error", [...report.issues, IValidator.UNVERIFIED]));
             return;
         }
-        this.setState(makeState("valid", [...report.issues]));
+        this.setState(IValidator.makeState("valid", [...report.issues]));
     }
 
     /**
@@ -418,7 +272,7 @@ export abstract class IValidator<T = string> {
     reset(): void {
         this.run += 1;
         this.inflight = null;
-        this.setState(makeState("pristine", []));
+        this.setState(IValidator.makeState("pristine", []));
     }
 
     get issues(): readonly ValidationIssue[] {
@@ -426,7 +280,7 @@ export abstract class IValidator<T = string> {
     }
 
     get errors(): readonly string[] {
-        return errorsOf(this.state.issues);
+        return Issues.from(this.state.issues).errors;
     }
 
     get firstError(): string | null {
@@ -456,7 +310,7 @@ export abstract class IValidator<T = string> {
     }
 
     private setState(next: ValidatorState): void {
-        if (next.status === this.state.status && sameIssues(next.issues, this.state.issues)) {
+        if (next.status === this.state.status && Issues.from(next.issues).equals(Issues.from(this.state.issues))) {
             return;
         }
         this.state = next;
@@ -464,20 +318,4 @@ export abstract class IValidator<T = string> {
             listener();
         }
     }
-}
-
-function makeState(status: ValidatorStatus, issues: readonly ValidationIssue[]): ValidatorState {
-    return { status, issues, errors: errorsOf(issues) };
-}
-
-/** Contexte de repli quand un validator est appelé hors d'un formulaire. */
-function detachedContext(): ValidationContext {
-    return {
-        name: "<detached>",
-        form: { name: "<detached>", status: "idle", field: () => null, values: () => ({}) },
-        signal: new AbortController().signal,
-        watched: () => null,
-        // Pas de `reportFailure` : un validator appelé hors d'un formulaire n'a
-        // nulle part où router son échec. Silence détaché, assumé.
-    };
 }

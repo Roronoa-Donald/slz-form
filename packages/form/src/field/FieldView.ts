@@ -1,5 +1,5 @@
 import type { AnyUiFlag, UiState } from "../state";
-import type { ValidationIssue } from "../validator/IValidator";
+import type { ValidationIssue } from "../validator/ValidationIssue";
 import type { OptionValue } from "./Field";
 import type { FieldOption } from "./FieldOption";
 

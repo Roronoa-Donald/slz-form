@@ -33,20 +33,16 @@ export {
 } from "./state/UiFlag";
 
 // ── validation ────────────────────────────────────────────────────────────
-export {
-    IValidator,
-    ValidationReport,
-} from "./validator/IValidator";
-export type {
-    IssueMeta,
-    IssueSeverity,
-    ValidationContext,
-    ValidationIssue,
-    ValidationOptions,
-    ValidatorListener,
-    ValidatorState,
-    ValidatorStatus,
-} from "./validator/IValidator";
+export { IValidator } from "./validator/IValidator";
+export { ValidationReport } from "./validator/ValidationReport";
+export type { ValidationContext } from "./validator/ValidationContext";
+export type { IssueMeta } from "./validator/IssueMeta";
+export type { IssueSeverity } from "./validator/IssueSeverity";
+export type { ValidationIssue } from "./validator/ValidationIssue";
+export type { ValidationOptions } from "./validator/ValidationOptions";
+export type { ValidatorListener } from "./validator/ValidatorListener";
+export type { ValidatorState } from "./validator/ValidatorState";
+export type { ValidatorStatus } from "./validator/ValidatorStatus";
 export { DefaultValidator } from "./validator/DefaultValidator";
 export { DebouncedValidator } from "./validator/DebouncedValidator";
 export { ExternalValidator } from "./validator/ExternalValidator";

@@ -1,5 +1,7 @@
 import { createDebouncer, type Debouncer } from "../util/debounce";
-import { IValidator, type ValidationContext, type ValidationReport } from "./IValidator";
+import { IValidator } from "./IValidator";
+import type { ValidationContext } from "./ValidationContext";
+import type { ValidationReport } from "./ValidationReport";
 
 /**
  * Décorateur qui **diffère** l'exécution d'un validator, sans rien changer à ses

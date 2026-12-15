@@ -1,5 +1,6 @@
 import type { AnyUiFlag, UiState } from "../state";
-import { errorsOf, sameIssues, type ValidationIssue } from "../validator/IValidator";
+import { Issues } from "../validator/Issues";
+import type { ValidationIssue } from "../validator/ValidationIssue";
 import type { OptionValue } from "./Field";
 import type { FieldOption } from "./FieldOption";
 
@@ -30,6 +31,8 @@ export class FieldSnapshot<T = string, M = never> {
     readonly ui: UiState;
     readonly issues: readonly ValidationIssue[];
     readonly options: readonly FieldOption<OptionValue<T>, M>[];
+    /** Les mêmes constats, comme objet : `errors`, `warnings` et `equals` en dérivent. */
+    private readonly collected: Issues;
 
     constructor(params: FieldSnapshotParams<T, M>) {
         this.name = params.name;
@@ -37,6 +40,7 @@ export class FieldSnapshot<T = string, M = never> {
         this.ui = params.ui;
         this.issues = params.issues;
         this.options = params.options;
+        this.collected = Issues.from(params.issues);
     }
 
     /** ET — le champ porte **tous** ces flags. */
@@ -60,19 +64,19 @@ export class FieldSnapshot<T = string, M = never> {
 
     /** Les seuls constats bloquants. Dérivé : `issues` est le stockage. */
     get errors(): readonly string[] {
-        return errorsOf(this.issues);
+        return this.collected.errors;
     }
 
     /** Les constats qui ne bloquent pas — la vue en fait ce qu'elle veut. */
     get warnings(): readonly string[] {
-        return this.issues.filter((issue) => issue.severity === "warning").map((issue) => issue.message);
+        return this.collected.warnings;
     }
 
     equals(other: FieldSnapshot<T, M>): boolean {
         return this.name === other.name
             && Object.is(this.value, other.value)
             && this.ui.equals(other.ui)
-            && sameIssues(this.issues, other.issues)
+            && this.collected.equals(other.collected)
             && sameOptions(this.options, other.options);
     }
 }

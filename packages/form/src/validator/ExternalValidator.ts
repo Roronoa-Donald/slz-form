@@ -1,9 +1,7 @@
-import {
-    IValidator,
-    type ValidationContext,
-    type ValidationIssue,
-    type ValidationReport,
-} from "./IValidator";
+import { IValidator } from "./IValidator";
+import type { ValidationContext } from "./ValidationContext";
+import type { ValidationIssue } from "./ValidationIssue";
+import type { ValidationReport } from "./ValidationReport";
 
 /**
  * Porte des constats venus **de l'extérieur** : la réponse 422 d'un POST, un
