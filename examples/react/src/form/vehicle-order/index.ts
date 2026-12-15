@@ -1,4 +1,5 @@
-export * from "./declare";
+export * from "./behavior";
+export * from "./behaviors";
 export * from "./fields";
 export * from "./format";
 export * from "./payload";

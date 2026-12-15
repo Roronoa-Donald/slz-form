@@ -1,16 +1,16 @@
 import { apiCalls } from "@/api/vehicle-order";
 import { CONTEXT_NAMES } from "@/form/vehicle-order";
-import { useOrder } from "./OrderContext";
+import { useForm } from "./form";
 
 function display(value: unknown): string {
     return value === undefined ? "—" : JSON.stringify(value);
 }
 
+const isContext = (name: string): boolean => CONTEXT_NAMES.some((context) => context === name);
+
 /** L'inspecteur lit un seul objet : `form.snapshot`. */
 export function OrderDebug() {
-    const { hooks } = useOrder();
-    const { snapshot } = hooks.useForm();
-    const context = (CONTEXT_NAMES as readonly string[]);
+    const { snapshot } = useForm();
 
     return (
         <>
@@ -28,8 +28,8 @@ export function OrderDebug() {
             <table className="debug__table">
                 <tbody>
                     {snapshot.fields.map((field) => (
-                        <tr key={field.name} className={context.includes(field.name) ? "is-context" : field.ui.hasFlag("mounted") ? "" : "is-unmounted"}>
-                            <td>{context.includes(field.name) ? `⚙ ${field.name}` : field.name}</td>
+                        <tr key={field.name} className={isContext(field.name) ? "is-context" : field.ui.hasFlag("mounted") ? "" : "is-unmounted"}>
+                            <td>{isContext(field.name) ? `⚙ ${field.name}` : field.name}</td>
                             <td><code>{display(field.value)}</code></td>
                             <td><span className={`chip chip--${field.ui.validity}`}>{field.ui.validity}</span></td>
                             <td className="debug__errors">{field.errors[0] ?? ""}</td>
