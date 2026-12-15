@@ -7,7 +7,5 @@
  */
 export { compactPlate } from "./compactPlate";
 export { formatPlate } from "./formatPlate";
-export { isValidVin } from "./isValidVin";
 export { normalizePhone } from "./normalizePhone";
 export { plateInput } from "./plateInput";
-export { vinCheckDigit } from "./vinCheckDigit";
