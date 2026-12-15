@@ -83,6 +83,13 @@
 }
 
 /* ── sections et lignes ─────────────────────────────────────────────────── */
+/* ── chargement d'un enregistrement, avant que le formulaire existe ───── */
+.oform .loader {
+    margin: 24px 0;
+    color: var(--muted, #9aa3b2);
+    font-style: italic;
+}
+
 .oform .section {
     display: flex;
     flex-direction: column;
@@ -228,7 +235,7 @@
     border-color: transparent;
 }
 
-/* ── case à cocher : case + libellé, comme un FormControlLabel ──────────── */
+/* ── case à cocher : case + libellé sur une ligne ─────────────────────── */
 .oform .ocheck {
     display: flex;
     align-items: center;

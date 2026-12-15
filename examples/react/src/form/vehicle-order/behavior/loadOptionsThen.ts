@@ -35,6 +35,7 @@ export function loadOptionsThen<T, M>(params: {
             if (!fresh()) {
                 return ctx.state;
             }
+            // Une liste en erreur repasse au repos, vide ; un nouveau montage réessaie (B53).
             ctx.setOptions([]);
             return ctx.state.idle().unlock();
         }

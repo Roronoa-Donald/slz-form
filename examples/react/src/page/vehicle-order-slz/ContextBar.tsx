@@ -1,18 +1,17 @@
-import { isChannel, isRole } from "@/form/vehicle-order";
-import { useOrder } from "./OrderContext";
+import { isChannel, isRole, type OrderMode } from "@/form/vehicle-order";
+import { useField } from "./form";
 
 /**
  * Le contexte d'application, piloté comme des champs : rôle, canal, toggles.
- * Chaque bascule est un `change()` sur un champ que la vue ne rend pas — et
- * les `hideWhen` / `lockWhile` qui l'observent suivent en direct.
+ * Chaque bascule est un `onChange` sur un champ que la vue ne rend pas comme
+ * un input, et les `hideWhen` / `lockWhile` qui l'observent suivent en direct.
  */
-export function ContextBar() {
-    const { form, hooks } = useOrder();
-    const role = hooks.useField({ name: "role" });
-    const channel = hooks.useField({ name: "channel" });
-    const autoNumbering = hooks.useField({ name: "autoNumbering" });
-    const tradeInEnabled = hooks.useField({ name: "tradeInEnabled" });
-    const delivered = hooks.useField({ name: "delivered" });
+export function ContextBar({ mode }: { mode: OrderMode }) {
+    const role = useField({ name: "role" });
+    const channel = useField({ name: "channel" });
+    const autoNumbering = useField({ name: "autoNumbering" });
+    const tradeInEnabled = useField({ name: "tradeInEnabled" });
+    const delivered = useField({ name: "delivered" });
 
     return (
         <div className="context-bar">
@@ -20,7 +19,7 @@ export function ContextBar() {
                 Rôle
                 <select value={role.value} onChange={(event) => {
                     if (isRole(event.target.value)) {
-                        form.get("role")?.change(event.target.value);
+                        role.onChange(event.target.value);
                     }
                 }}>
                     <option value="seller">Vendeur</option>
@@ -32,7 +31,7 @@ export function ContextBar() {
                 Canal
                 <select value={channel.value} onChange={(event) => {
                     if (isChannel(event.target.value)) {
-                        form.get("channel")?.change(event.target.value);
+                        channel.onChange(event.target.value);
                     }
                 }}>
                     <option value="dealer">Concession</option>
@@ -41,18 +40,18 @@ export function ContextBar() {
             </label>
             <label>
                 <input type="checkbox" checked={autoNumbering.value === true}
-                    onChange={(event) => form.get("autoNumbering")?.change(event.target.checked)} />
+                    onChange={(event) => autoNumbering.onChange(event.target.checked)} />
                 Numérotation auto
             </label>
             <label>
                 <input type="checkbox" checked={tradeInEnabled.value === true}
-                    onChange={(event) => form.get("tradeInEnabled")?.change(event.target.checked)} />
+                    onChange={(event) => tradeInEnabled.onChange(event.target.checked)} />
                 Toggle « reprise »
             </label>
-            {form.get("mode")?.snapshot.value === "edit" && (
+            {mode === "edit" && (
                 <label>
                     <input type="checkbox" checked={delivered.value === true}
-                        onChange={(event) => form.get("delivered")?.change(event.target.checked)} />
+                        onChange={(event) => delivered.onChange(event.target.checked)} />
                     Commande livrée
                 </label>
             )}

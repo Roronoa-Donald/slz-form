@@ -23,7 +23,7 @@ import {
     type VersionItem,
 } from "@/api/vehicle-order";
 import type { OrderMode } from "@/form/vehicle-order/fields";
-import { normalizePhone } from "@/form/vehicle-order/format";
+import { normalizePhone } from "@/formatter";
 import type { VehicleOrderRecord } from "@/form/vehicle-order/record";
 import * as rules from "./rules";
 import {
@@ -50,8 +50,15 @@ import {
 export type Status = "idle" | "submitting" | "submitted";
 export type Verdict = "valid" | "error" | "pending" | "unverified";
 
-export interface FieldView<V> {
-    readonly value: V | undefined;
+/**
+ * La vue d'un champ, typée par son **nom** : `field("customerPhone")` ne se passe
+ * pas à `<TextField name="customerEmail">`. Les gestionnaires sont des méthodes,
+ * pour qu'une vue d'un nom précis se lise comme la vue de n'importe quel champ
+ * du même type de valeur.
+ */
+export interface FieldView<K extends FieldName> {
+    readonly name: K;
+    readonly value: Values[K];
     readonly options: readonly Option[];
     readonly hidden: boolean;
     readonly locked: boolean;
@@ -61,8 +68,8 @@ export interface FieldView<V> {
     /** Le message à **afficher** : touché et en erreur. */
     readonly error: string | undefined;
     readonly verdict: Verdict;
-    readonly onChange: (next: V | undefined) => void;
-    readonly onBlur: () => void;
+    onChange(next: Values[K]): void;
+    onBlur(): void;
 }
 
 interface Lists {
@@ -313,17 +320,36 @@ export function useVehicleOrder(mode: OrderMode) {
         fail: () => setLists((l) => ({ ...l, models: [] })),
     }), [remoteCall]);
 
+    // Une écriture programmée : comme `change`, sans marquer touché. Elle
+    // propage aux dépendants, donc elle est déclarée plus bas avec eux.
+    const assignRef = useRef<(name: FieldName, next: Values[FieldName]) => void>(() => undefined);
+
+    /** Les packs ; une valeur posée avant la liste (enregistrement chargé) dérive GPS et toit une fois la liste connue (B34). */
     const loadPacks = useCallback(() => remoteCall({
         key: "packs", busy: ["optionPack"],
         fetch: () => listOptionPacks(),
-        then: (packs) => setLists((l) => ({ ...l, packs })),
+        then: (packs) => {
+            setLists((l) => ({ ...l, packs }));
+            if (valuesRef.current.optionPack !== undefined) {
+                const pack = packs.find((candidate) => candidate.id === valuesRef.current.optionPack);
+                assignRef.current("gps", pack?.gps);
+                assignRef.current("sunroof", pack?.sunroof);
+            }
+        },
         fail: () => setLists((l) => ({ ...l, packs: [] })),
     }), [remoteCall]);
 
+    /** Les versions ; même chose pour la catégorie (B35). */
     const loadVersions = useCallback(() => remoteCall({
         key: "versions", busy: ["version"],
         fetch: () => listVersions(),
-        then: (versions) => setLists((l) => ({ ...l, versions })),
+        then: (versions) => {
+            setLists((l) => ({ ...l, versions }));
+            if (valuesRef.current.version !== undefined) {
+                const version = versions.find((candidate) => candidate.value === valuesRef.current.version);
+                assignRef.current("category", version?.category);
+            }
+        },
         fail: () => setLists((l) => ({ ...l, versions: [] })),
     }), [remoteCall]);
 
@@ -344,10 +370,6 @@ export function useVehicleOrder(mode: OrderMode) {
         then: (advisors) => setLists((l) => ({ ...l, advisors })),
         fail: () => setLists((l) => ({ ...l, advisors: [] })),
     }), [remoteCall]);
-
-    // Une écriture programmée : comme `change`, sans marquer touché. Elle
-    // propage aux dépendants, donc elle est déclarée plus bas avec eux.
-    const assignRef = useRef<(name: FieldName, next: Values[FieldName]) => void>(() => undefined);
 
     /** La finition : liste rechargée, première valeur par défaut si vide, figée si unique (B27, B32). */
     const loadTrims = useCallback(() => remoteCall({
@@ -470,17 +492,22 @@ export function useVehicleOrder(mode: OrderMode) {
         });
     }, [remoteCall]);
 
-    /** Nom, code, adresse et pays depuis le concessionnaire choisi, par l'une ou l'autre recherche (B36, B37). */
-    const lookupDealer = useCallback(() => {
-        const { dealerSearch, dealerCodeSearch } = valuesRef.current;
+    /**
+     * Nom, code, adresse et pays depuis le concessionnaire choisi (B36). Deux
+     * recherches remplissent le même ensemble (B37) : celle qui vient de changer
+     * est la seule lue, donc un choix par code après un choix par nom remplace
+     * bien le concessionnaire.
+     */
+    const lookupDealer = useCallback((source: "dealerSearch" | "dealerCodeSearch") => {
+        const id = valuesRef.current[source];
         // En édition le pays est verrouillé : le concessionnaire ne le réécrit pas (B17).
         const targets: readonly FieldName[] = contextRef.current.mode === "edit"
             ? ["dealerName", "dealerCode", "dealerAddress"]
             : ["dealerName", "dealerCode", "dealerAddress", "deliveryCountry"];
         const before = { ...valuesRef.current };
         remoteCall({
-            key: "lookup-dealer", busy: targets,
-            fetch: async () => await getDealer(dealerSearch ?? "") ?? await getDealer(dealerCodeSearch ?? ""),
+            key: "lookup-dealer", busy: targets, delay: 250,
+            fetch: () => (id ? getDealer(id) : Promise.resolve(undefined)),
             then: (dealer) => {
                 if (dealer === undefined) {
                     return;
@@ -557,11 +584,11 @@ export function useVehicleOrder(mode: OrderMode) {
             }
             case "dealerSearch":
                 suggestDealers(false);
-                lookupDealer();
+                lookupDealer("dealerSearch");
                 break;
             case "dealerCodeSearch":
                 suggestDealers(true);
-                lookupDealer();
+                lookupDealer("dealerCodeSearch");
                 break;
             case "advisorSearch":
                 loadAdvisors(300);
@@ -715,15 +742,17 @@ export function useVehicleOrder(mode: OrderMode) {
         }
     }, [lists]);
 
-    const field = useCallback(<K extends FieldName>(name: K): FieldView<NonNullable<Values[K]>> => {
+    const field = useCallback(<K extends FieldName>(name: K): FieldView<K> => {
         const verdict = verdicts[name]?.verdict ?? "valid";
         return {
-            value: values[name] as NonNullable<Values[K]> | undefined,
+            name,
+            value: values[name],
             options: optionsOf(name),
             hidden: hidden(name),
             locked: locked(name),
             readonly: name === "dealerAddress", // dérivé, jamais saisi (B15)
-            loading: busy[name] === true,
+            // Un chargement ou une vérification en vol : visible dans les deux cas, comme le flag `loading` en face.
+            loading: busy[name] === true || checking[name] === true,
             required: REQUIRED.includes(name),
             // « requis » n'est affiché qu'une fois le champ touché, mais le verdict existe dès le montage (B57).
             error: !touched[name] ? undefined
@@ -734,7 +763,7 @@ export function useVehicleOrder(mode: OrderMode) {
             onChange: (next) => change(name, next),
             onBlur: () => blur(name),
         };
-    }, [blur, busy, change, hidden, locked, optionsOf, touched, values, verdicts]);
+    }, [blur, busy, change, checking, hidden, locked, optionsOf, touched, values, verdicts]);
 
     // ── soumission, remise à zéro, chargement ──
     const flush = useCallback(() => {

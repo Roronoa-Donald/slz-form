@@ -1,6 +1,6 @@
 import type { FieldNameOf, FormController, ValueOf } from "slz-form";
 import type { VehicleOrderFields } from "./fields";
-import { normalizePhone } from "./format";
+import { normalizePhone } from "@/formatter";
 
 /** Ce que reçoit le serveur : renommages, réduction aux ids, `''` → `null` (B70). */
 export interface VehicleOrderPayload {
@@ -58,7 +58,8 @@ export function toVehicleOrderPayload(form: FormController<VehicleOrderFields>):
     const read = <K extends Name>(name: K): ValueOf<VehicleOrderFields[K]> | undefined => form.get(name)?.snapshot.value;
 
     const financing = read("financing") === true;
-    const referral = form.has("referralCode") ? { referralCode: nullable(read("referralCode")) } : {};
+    // Présent en création seulement (B12) : le mode est un champ du formulaire, il dit si le code existe.
+    const referral = read("mode") === "create" ? { referralCode: nullable(read("referralCode")) } : {};
 
     return {
         number: read("orderNumber") ?? "",

@@ -7,7 +7,7 @@ import type { AdvisorRecord, DealerRecord, OptionPackRecord } from "@/api/vehicl
  * Ce formulaire suit une spécification fictive de 80 comportements, B1 à B80,
  * du genre de ceux qu'un back-office accumule : préremplissages, listes
  * dépendantes, verrous par rôle, vérifications distantes. Les tests de
- * `test/vehicle-order.test.ts` les rejouent un par un.
+ * `test/scenarios.test.tsx` les rejouent un par un, sur les deux implémentations.
  */
 
 export type OrderMode = "create" | "edit";
@@ -17,8 +17,8 @@ export const ROLES = ["seller", "salesManager", "trainee"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Ce qu'un `<select>` renvoie est une chaîne : la garde la rend typée sans cast. */
-export const isChannel = (value: string): value is Channel => (CHANNELS as readonly string[]).includes(value);
-export const isRole = (value: string): value is Role => (ROLES as readonly string[]).includes(value);
+export const isChannel = (value: string): value is Channel => CHANNELS.some((channel) => channel === value);
+export const isRole = (value: string): value is Role => ROLES.some((role) => role === value);
 
 /** Une version, rattachée à sa catégorie : le select groupé qui écrit deux valeurs (B35). */
 export interface VersionRecord {
@@ -31,14 +31,15 @@ export interface VersionRecord {
  * (`hideWhen`, `lockWhile`), et on les change comme n'importe quel champ :
  * rien à ajouter au moteur.
  *
- * Exception : `mode` est **structurel**. Il décide quels champs existent
- * (`referralCode`) et quel validateur est posé (vérification différée en
- * édition), donc il est fixé à la déclaration et ne se change pas après.
+ * `mode` aussi : la page le pose à l'ouverture, et ce qui en dépend le lit
+ * comme un champ observé — le validateur du n° de commande se diffère en
+ * édition, le préremplissage ne joue qu'en création. Le seul effet structurel,
+ * le champ `referralCode` présent en création seulement, est une question de
+ * rendu : la vue ne le rend pas en édition.
  *
- * Tant qu'ils ne sont pas montés, ils ne pèsent ni sur le payload ni sur la
- * validité. `form.mount()` les monte avec les autres : ils entrent alors dans
- * `values()`, et le payload typé (`toVehicleOrderPayload`) est ce qui les
- * tient hors de l'envoi.
+ * Montés ou non, ils n'ont ni règle ni behavior : ils ne pèsent pas sur la
+ * validité, et le payload typé (`toVehicleOrderPayload`) est ce qui les tient
+ * hors de l'envoi.
  */
 export type VehicleOrderContext = {
     mode: OrderMode;
@@ -133,3 +134,13 @@ export const DEFAULT_CONTEXT: VehicleOrderContext = {
     delivered: false,
     orderId: "",
 };
+
+/** Les pays servis, la seule liste statique du formulaire. */
+export const COUNTRY_OPTIONS = [
+    { value: "FR", label: "France" },
+    { value: "DE", label: "Allemagne" },
+    { value: "ES", label: "Espagne" },
+    { value: "CH", label: "Suisse" },
+] as const;
+
+export const REQUIRED_MESSAGE = "Champ obligatoire";

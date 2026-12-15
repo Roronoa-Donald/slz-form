@@ -1,5 +1,5 @@
 import { IValidator, type ValidationReport } from "slz-form";
-import { isValidVin } from "../format";
+import { isValidVin } from "@/formatter";
 
 export const VIN_INVALID = "VIN invalide : 17 caractères et une clé de contrôle correcte";
 

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { saveOrder } from "@/api/vehicle-order";
-import { toVehicleOrderPatch, toVehicleOrderPayload } from "@/form/vehicle-order";
+import { toVehicleOrderPatch, toVehicleOrderPayload, type OrderMode } from "@/form/vehicle-order";
 import { countRender } from "@/component/renderCounter";
-import { useOrder } from "./OrderContext";
+import { form, resetOrder, server, useField, useForm } from "./form";
 
 /** À la place du bouton, pour un profil qui ne peut pas enregistrer (B14). */
 export const NO_RIGHTS_MESSAGE = "Vous n'avez pas les droits pour enregistrer cette commande.";
@@ -14,11 +14,10 @@ export const NO_RIGHTS_MESSAGE = "Vous n'avez pas les droits pour enregistrer ce
  * autres envoient tout, en PUT (B73). Le stagiaire n'a pas de bouton : un texte
  * le dit (B14).
  */
-export function OrderActions() {
-    const { form, server, hooks, mode } = useOrder();
-    const { hasFlag, submit, reset } = hooks.useForm();
-    const role = hooks.useField({ name: "role" });
-    const channel = hooks.useField({ name: "channel" });
+export function OrderActions({ mode }: { mode: OrderMode }) {
+    const { hasFlag, submit } = useForm();
+    const role = useField({ name: "role" });
+    const channel = useField({ name: "channel" });
     const restricted = mode === "edit" && channel.value === "web" && role.value !== "salesManager";
     const [message, setMessage] = useState<string | null>(null);
     const renders = countRender(`order:${mode}:actions`);
@@ -44,6 +43,9 @@ export function OrderActions() {
         server.orderNumber.set([{ message: "Refusé par le serveur (422)", severity: "error", code: "server" }]);
         setMessage("Le serveur a répondu 422 : l'erreur est posée sur le champ.");
     };
+
+    /** Retour aux valeurs initiales, dans le mode courant. */
+    const reset = () => resetOrder(mode);
 
     return (
         <div className="actions">
