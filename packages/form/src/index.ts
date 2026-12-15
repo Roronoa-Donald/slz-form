@@ -96,7 +96,8 @@ export { FieldArrayRow } from "./array/FieldArrayRow";
 export type { ArrayNameOf, FieldArray, PlainNameOf, RowOf } from "./array/FieldArray";
 
 // ── utilitaires ───────────────────────────────────────────────────────────
-export { behaviorsFor } from "./util/behaviorsFor";
+export { behaviorsFor, type MissingFields } from "./util/behaviorsFor";
+export type { WatchReader } from "./util/WatchReader";
 export { createBehavior } from "./util/createBehavior";
 export { dependsOn } from "./util/dependsOn";
 export { hideWhen } from "./util/hideWhen";

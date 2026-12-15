@@ -129,6 +129,29 @@ change. Utilisez `ctx.watched(name)` pour tout ce dont vous dépendez ; gardez
 `ctx.form` pour des lectures ponctuelles, comme le `name` du formulaire.
 :::
 
+## Lectures typées dans le code écrit à la main
+
+`ctx.watched(name)` rend une vue non typée : `value` est `unknown`. Quand vous
+écrivez un behavior ou un validator à la main, lisez plutôt par `behaviorsFor`.
+Il n'a pas besoin d'une instance de formulaire, seulement de la carte des
+champs, et son `watched(ctx, name)` rend la même vue typée par la carte — dans
+un hook de behavior comme dans le `validate(value, report, ctx)` d'un validator :
+
+```ts
+const { watched } = behaviorsFor<CarFields>();
+
+class PostcodeValidator extends IValidator<string> {
+    override readonly watch: readonly FieldNameOf<CarFields>[] = ["country"];
+    protected validate(value: string, report: ValidationReport, ctx: ValidationContext): void {
+        const country = watched(ctx, "country")?.value; // string | undefined
+        report.errorIf(country === "FR" && !/^\d{5}$/.test(value), "Cinq chiffres");
+    }
+}
+```
+
+Le nom doit toujours figurer dans `watch` : `watched` garde la garde de
+`ctx.watched`.
+
 ## Un behavior ne garde aucun état de champ
 
 Un behavior *rend* ses flags ; c'est le champ qui les range. Une instance peut

@@ -49,11 +49,13 @@ npm install     # npm workspaces: everything is linked locally
 npm run dev     # opens the React demo
 ```
 
-La démo monte **tous les types de champ dans une seule vue** — texte, email,
-textarea, nombre, select, select dépendant, multi-select, radio, checkbox,
-fichier, date, heure, datetime, champ conditionnel, champ prérempli. Un onglet
-montre l'implémentation avec le moteur, l'autre la même vue écrite en `useState`,
-et un compteur de rendus par champ rend l'écart visible.
+La démo, c'est **un formulaire, deux implémentations** : une commande de
+véhicule de 33 champs, en création et en édition, avec listes dépendantes,
+préremplissages, vérifications distantes, verrous par rôle et par canal. Un
+onglet la déclare sur le moteur, l'autre l'écrit à la main en `useState` ; même
+balisage, même API simulée, et un compteur de rendus par champ rend l'écart
+visible. `npm run test:e2e` joue un scénario sur les deux onglets et compare ce
+que l'utilisateur voit.
 
 En développement, la démo pointe vers les **sources** des packages : modifier le
 moteur recharge la démo à chaud, sans rebuild.

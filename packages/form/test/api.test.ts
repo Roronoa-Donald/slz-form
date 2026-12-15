@@ -8,6 +8,7 @@ import {
     type IssueMeta,
     type ValidationContext,
     type ValidationReport,
+    type WatchReader,
 } from "../src/index";
 import { wait } from "./helpers";
 
@@ -130,6 +131,50 @@ describe("A3 — watch avec déclencheurs", () => {
         src.change("valeur");
         await wait(20);
         expect(woken).toBe(1);
+    });
+
+    it("behaviorsFor<Fields>() sans instance : noms contraints, et `watched` rend la vue typée", async () => {
+        type Fields = { src: string; dst: { value: number; meta: { unit: string } } };
+        const { lockWhile, watched } = behaviorsFor<Fields>();
+        const seen: (string | undefined)[] = [];
+        const form = new FormController<Fields>({ name: "a3-typeonly" });
+        const src = form.field("src", {});
+        const dst = form.field("dst", {
+            behaviors: [
+                lockWhile({ watch: ["src"], when: ({ src: value }) => value === undefined }),
+                {
+                    watch: ["src"],
+                    onDependencyChanged: (ctx) => {
+                        // La map a parlé : `string | undefined`, pas `unknown`, sans cast.
+                        expectTypeOf(watched(ctx, "src")?.value).toEqualTypeOf<string | undefined>();
+                        seen.push(watched(ctx, "src")?.value);
+                    },
+                },
+            ],
+        });
+        // Vérifications de type seules : `watched` garde la même garde que `ctx.watched`
+        // (le nom doit figurer dans `watch`), donc ces lectures ne s'exécutent pas.
+        const typeOnly = (ctx: WatchReader) => {
+            expectTypeOf(watched(ctx, "dst")?.options[0]?.meta).toEqualTypeOf<{ unit: string } | undefined>();
+            // @ts-expect-error — `nope` n'est pas dans la map
+            watched(ctx, "nope");
+        };
+        void typeOnly;
+        // @ts-expect-error — `nope` n'est pas dans la map
+        lockWhile({ watch: ["nope"], when: () => true });
+        // Sans argument de type ni formulaire, les noms ne retombent pas sur `string`.
+        // @ts-expect-error — la map par défaut n'a qu'un nom, qui est un message
+        behaviorsFor().lockWhile({ watch: ["src"], when: () => true });
+        src.mount();
+        dst.mount();
+        form.mount();
+        await wait(20);
+        expect(dst.snapshot.hasFlag("locked")).toBe(true);
+
+        src.change("rempli");
+        await wait(30);
+        expect(dst.snapshot.hasFlag("locked")).toBe(false);
+        expect(seen).toEqual(["rempli"]);
     });
 
     it("on: [\"validity\"] réveille sur le verdict du voisin", async () => {

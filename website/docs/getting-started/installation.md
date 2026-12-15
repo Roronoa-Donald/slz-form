@@ -50,11 +50,12 @@ npm install     # npm workspaces: everything is linked locally
 npm run dev     # opens the React demo
 ```
 
-The demo mounts **every field type in a single view** — text, email, textarea,
-number, select, dependent select, multi-select, radio, checkbox, file, date,
-time, datetime, conditional field, prefilled field. One tab shows the
-implementation with the engine, the other the same view written with
-`useState`, and a per-field render counter makes the gap visible.
+The demo is **one form, two implementations**: a 33-field vehicle order, in
+create and edit modes, with dependent lists, prefills, remote checks, locks by
+role and channel. One tab declares it on the engine, the other writes the same
+form by hand with `useState`; same markup, same fake API, and a per-field render
+counter makes the gap visible. `npm run test:e2e` plays one scenario on both
+tabs and diffs what the user sees.
 
 In development, the demo points at the packages' **sources**: editing the
 engine hot-reloads the demo, with no rebuild.

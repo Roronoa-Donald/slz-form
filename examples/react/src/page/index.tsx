@@ -1,33 +1,35 @@
 import { useState } from "react";
 import { Tabs, type TabDefinition } from "@/component/Tabs";
-import { SlzCarForm } from "./slz";
-import { UseStateCarForm } from "./usestate";
+import { VehicleOrderSlzPage } from "./vehicle-order-slz";
+import { VehicleOrderReactPage } from "./vehicle-order-react";
 import "./layout.css";
+import "@/component/outlined.css";
 
 const TABS: readonly TabDefinition[] = [
-    { id: "slz", label: "slz-form", caption: "moteur" },
-    { id: "usestate", label: "useState", caption: "baseline" },
-    { id: "complex", label: "Implémentation réelle complexe", caption: "specs à venir", disabled: true },
+    { id: "order", label: "Commande · slz-form", caption: "le moteur décide" },
+    { id: "react", label: "Commande · React pur", caption: "useState, à la main" },
 ];
 
+const TAB_IDS: readonly string[] = TABS.map((tab) => tab.id);
+
 /**
- * Same form, same rules, same markup — only the state management differs from
- * one tab to the next.
+ * Le même formulaire, le même balisage, la même API simulée — seule la gestion
+ * d'état change d'un onglet à l'autre. `?tab=` choisit l'onglet : `order` ou `react`.
  */
 export function Page() {
-    const params = new URLSearchParams(window.location.search);
-    const [active, setActive] = useState<string>(params.get('tab') === "useState" ? "usestate" : "slz");
+    const requested = new URLSearchParams(window.location.search).get("tab") ?? "";
+    const [active, setActive] = useState<string>(TAB_IDS.includes(requested) ? requested : "order");
 
     return (
         <div className="page">
             <header className="page__head">
-                <h1>Configuration véhicule — même formulaire, deux implémentations</h1>
+                <h1>Commande de véhicule — même formulaire, deux implémentations</h1>
                 <Tabs tabs={TABS} active={active} onSelect={setActive} />
             </header>
 
             <main className="page__body">
-                {active === "slz" && <SlzCarForm />}
-                {active === "usestate" && <UseStateCarForm />}
+                {active === "order" && <VehicleOrderSlzPage />}
+                {active === "react" && <VehicleOrderReactPage />}
             </main>
         </div>
     );
