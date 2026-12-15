@@ -23,7 +23,7 @@ import {
     type VersionItem,
 } from "@/api/vehicle-order";
 import type { OrderMode } from "@/form/vehicle-order/fields";
-import { normalizePhone } from "@/form/vehicle-order/format";
+import { normalizePhone } from "@/formatter";
 import type { VehicleOrderRecord } from "@/form/vehicle-order/record";
 import * as rules from "./rules";
 import {

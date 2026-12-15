@@ -1,16 +1,13 @@
 import { useLayoutEffect } from "react";
 import { DebugOverlay } from "@/component/DebugOverlay";
 import type { OrderMode } from "@/form/vehicle-order/fields";
-import { compactPlate, formatPlate } from "@/form/vehicle-order/format";
+import { formatPlate, plateInput } from "@/formatter";
 import type { VehicleOrderRecord } from "@/form/vehicle-order/record";
 import { ContextBar } from "./ContextBar";
 import { CheckField, NumberField, Row, Section, SelectField, TextField } from "./field";
 import { OrderActions } from "./OrderActions";
 import { OrderDebug } from "./OrderDebug";
 import { useVehicleOrder } from "./useVehicleOrder";
-
-/** Lettres, chiffres et tirets, 9 caractères au plus (B62). */
-const plateInput = (typed: string) => compactPlate(typed.replace(/[^A-Za-z0-9-]/g, "").slice(0, 9));
 
 /**
  * Le formulaire : le hook tient tout l'état, les composants reçoivent une vue

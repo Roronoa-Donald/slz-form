@@ -1,4 +1,4 @@
-import { normalizePhone } from "@/form/vehicle-order/format";
+import { normalizePhone } from "@/formatter";
 import type { VehicleOrderPatch, VehicleOrderPayload } from "@/form/vehicle-order/payload";
 import type { OrderMode } from "@/form/vehicle-order/fields";
 import type { Values } from "./values";

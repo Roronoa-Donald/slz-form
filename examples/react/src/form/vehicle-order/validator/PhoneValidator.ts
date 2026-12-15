@@ -1,5 +1,5 @@
 import { IValidator, type ValidationReport } from "slz-form";
-import { normalizePhone } from "../format";
+import { normalizePhone } from "@/formatter";
 
 export const PHONE_FORMAT = "Numéro de téléphone invalide";
 

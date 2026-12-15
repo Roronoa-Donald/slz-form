@@ -1,7 +1,7 @@
 import { type FieldNameOf, IValidator, type ValidationContext, type ValidationReport } from "slz-form";
 import { orderBehaviors } from "../behaviors";
 import type { VehicleOrderFields } from "../fields";
-import { compactPlate } from "../format";
+import { compactPlate } from "@/formatter";
 
 const { watched } = orderBehaviors;
 

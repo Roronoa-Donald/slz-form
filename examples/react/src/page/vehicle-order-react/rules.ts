@@ -1,4 +1,4 @@
-import { compactPlate, isValidVin, normalizePhone } from "@/form/vehicle-order/format";
+import { compactPlate, isValidVin, normalizePhone } from "@/formatter";
 
 /**
  * Les règles de validation, à la main : des fonctions pures qui renvoient un

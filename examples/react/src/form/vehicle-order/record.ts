@@ -1,6 +1,6 @@
 import type { FieldNameOf, FormController, ValueOf } from "slz-form";
 import type { VehicleOrderFields } from "./fields";
-import { normalizePhone } from "./format";
+import { normalizePhone } from "@/formatter";
 
 /** Un enregistrement tel que le serveur le renvoie, avant normalisation (B2). */
 export interface VehicleOrderRecord {

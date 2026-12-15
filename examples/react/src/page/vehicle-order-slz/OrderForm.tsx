@@ -1,6 +1,7 @@
 import { useLayoutEffect, useReducer } from "react";
 import { DebugOverlay } from "@/component/DebugOverlay";
-import { compactPlate, formatPlate, type OrderMode, type VehicleOrderRecord } from "@/form/vehicle-order";
+import type { OrderMode, VehicleOrderRecord } from "@/form/vehicle-order";
+import { formatPlate, plateInput } from "@/formatter";
 import {
     advisorOptions,
     brandOptions,
@@ -57,9 +58,6 @@ import {
     tradeInPlateRules,
     vinRules,
 } from "./validators";
-
-/** Lettres, chiffres et tirets, 9 caractères au plus (B62). */
-const plateInput = (typed: string) => compactPlate(typed.replace(/[^A-Za-z0-9-]/g, "").slice(0, 9));
 
 /**
  * Le formulaire, champ par champ : chaque composant déclare son champ avec ses
