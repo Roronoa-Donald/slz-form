@@ -1,3 +1,11 @@
+/**
+ * La clé de contrôle d'un VIN (ISO 3779) et sa vérification (B61).
+ *
+ * Un calcul pur, partagé par les deux implémentations : `VinValidator` côté
+ * slz-form, `rules.ts` côté React pur. Dans une application qui n'aurait que
+ * slz-form, ceci vivrait dans le validateur.
+ */
+
 const VIN_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
 const VIN_LETTERS: Readonly<Record<string, number>> = {
     A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8,
@@ -23,4 +31,10 @@ export function vinCheckDigit(vin: string): string | null {
     }
     const remainder = sum % 11;
     return remainder === 10 ? "X" : String(remainder);
+}
+
+/** Un VIN de 17 caractères dont la clé de contrôle est la bonne (B61). */
+export function isValidVin(vin: string): boolean {
+    const expected = vinCheckDigit(vin);
+    return expected !== null && vin.toUpperCase()[8] === expected;
 }
