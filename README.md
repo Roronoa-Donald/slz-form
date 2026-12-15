@@ -200,7 +200,7 @@ emits activity (`loading`) and availability (`locked` / `readonly` /
 `invisible`). It never decides validity. Several behaviors can share one field,
 each setting its own flags.
 
-`behaviorsFor(form)` returns a set of ready-made, fully-typed helpers bound to
+`behaviorsFor<Fields>()` (or `behaviorsFor(form)`) returns a set of ready-made, fully-typed helpers bound to
 your field map — the names below are all narrowed to your fields:
 
 ```ts

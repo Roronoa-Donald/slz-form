@@ -125,6 +125,29 @@ user has interacted with the field at all.
 reads such as the form's `name`.
 :::
 
+## Typed reads in hand-written code
+
+`ctx.watched(name)` returns an untyped view: `value` is `unknown`. When you
+write a behavior or a validator by hand, read through `behaviorsFor` instead.
+It needs no form instance, only the field map, and its `watched(ctx, name)`
+returns the same view typed by the map — in a behavior hook as in a validator's
+`validate(value, report, ctx)`:
+
+```ts
+const { watched } = behaviorsFor<CarFields>();
+
+class PostcodeValidator extends IValidator<string> {
+    override readonly watch: readonly FieldNameOf<CarFields>[] = ["country"];
+    protected validate(value: string, report: ValidationReport, ctx: ValidationContext): void {
+        const country = watched(ctx, "country")?.value; // string | undefined
+        report.errorIf(country === "FR" && !/^\d{5}$/.test(value), "Five digits");
+    }
+}
+```
+
+The name must still be declared in `watch`: `watched` keeps the same guard as
+`ctx.watched`.
+
 ## A behavior holds no field state
 
 A behavior *returns* its flags; the field stores them. An instance may carry

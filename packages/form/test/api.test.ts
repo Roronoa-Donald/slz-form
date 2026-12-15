@@ -127,6 +127,39 @@ describe("A3 — watch avec déclencheurs", () => {
         expect(woken).toBe(1);
     });
 
+    it("behaviorsFor<Fields>() sans instance : noms contraints, et `watched` rend la vue typée", async () => {
+        type Fields = { src: string; dst: { value: number; meta: { unit: string } } };
+        const { lockWhile, watched } = behaviorsFor<Fields>();
+        const seen: (string | undefined)[] = [];
+        const form = new FormController<Fields>({ name: "a3-typeonly" });
+        const src = form.field("src", {});
+        const dst = form.field("dst", {
+            behaviors: [
+                lockWhile({ watch: ["src"], when: ({ src: value }) => value === undefined }),
+                {
+                    watch: ["src"],
+                    onDependencyChanged: (ctx) => {
+                        // `value` est `string | undefined` ici, sans cast : la map a parlé.
+                        const value: string | undefined = watched(ctx, "src")?.value;
+                        seen.push(value);
+                    },
+                },
+            ],
+        });
+        // @ts-expect-error — `nope` n'est pas dans la map
+        lockWhile({ watch: ["nope"], when: () => true });
+        src.mount();
+        dst.mount();
+        form.mount();
+        await wait(20);
+        expect(dst.snapshot.hasFlag("locked")).toBe(true);
+
+        src.change("rempli");
+        await wait(30);
+        expect(dst.snapshot.hasFlag("locked")).toBe(false);
+        expect(seen).toEqual(["rempli"]);
+    });
+
     it("on: [\"validity\"] réveille sur le verdict du voisin", async () => {
         const form = new FormController<{ src: string; dst: string }>({ name: "a3-validity" });
         const { lockUntilValid } = behaviorsFor(form);

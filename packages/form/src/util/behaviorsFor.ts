@@ -1,7 +1,9 @@
 import type { BehaviorContext, IBehavior } from "../behavior";
 import type {
+    AnyFieldView,
     FieldOption,
     FieldsShape,
+    FieldView,
     MetaOf,
     OptionValueOf,
     ValueOf,
@@ -15,10 +17,18 @@ import { openWhilePending, type PendingState } from "./pending";
 import { prefill } from "./prefill";
 
 /**
+ * Ce que `watched` sait lire : un contexte de behavior comme un contexte de
+ * validation — les deux exposent `watched(name)`, non typé.
+ */
+export interface WatchReader {
+    watched(name: string): AnyFieldView | null;
+}
+
+/**
  * Les behaviors d'un formulaire, liés à sa map de champs.
  *
  * ```ts
- * export const { lookup, loadOptions, suggest, lockWhile, hideWhen } = behaviorsFor(carForm);
+ * export const { lookup, loadOptions, suggest, lockWhile, hideWhen } = behaviorsFor<CarFields>();
  * ```
  *
  * Tout ce qui suit en découle : les noms observés sont contraints aux champs
@@ -26,11 +36,13 @@ import { prefill } from "./prefill";
  * fetch est vérifié contre le type du champ visé. Plus de `watch` à répéter dans
  * la lecture, plus de `ctx.watched(...)`, plus de cast.
  *
- * Le formulaire n'est utilisé que pour son **type** : rien n'est retenu à
- * l'exécution, les behaviors produits restent de simples objets.
+ * Aucune instance n'est nécessaire : seule la **map** compte, rien n'est retenu
+ * à l'exécution, les behaviors produits restent de simples objets. Passer un
+ * formulaire reste possible, pour inférer la map depuis lui :
+ * `behaviorsFor(carForm)`.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- le formulaire n'est lu que pour son type
-export function behaviorsFor<TFields extends FieldsShape>(_form: FormController<TFields>) {
+export function behaviorsFor<TFields extends FieldsShape>(_form?: FormController<TFields>) {
     type Name = Extract<keyof TFields, string>;
 
     /** Ce que reçoit un callback : les champs observés, plus la valeur du champ. */
@@ -63,6 +75,17 @@ export function behaviorsFor<TFields extends FieldsShape>(_form: FormController<
     };
 
     return {
+        /**
+         * Lit un champ observé, **typé** — pour un behavior ou un validator
+         * écrit à la main, dont le `ctx.watched(name)` ne connaît pas la map.
+         * Même garde que `ctx.watched` : le nom doit figurer dans `watch`.
+         */
+        watched<K extends Name>(ctx: WatchReader, name: K): FieldView<ValueOf<TFields[K]>, MetaOf<TFields[K]>> | null {
+            // Pont générique : le nom est contraint à la map, la vue rendue par le
+            // contexte ne l'est pas — même raison que les helpers ci-dessous.
+            return ctx.watched(name) as FieldView<ValueOf<TFields[K]>, MetaOf<TFields[K]>> | null;
+        },
+
         /** Appelle une API et **écrit** la valeur du champ visé. */
         lookup<K extends Name, W extends Name = never>(params: {
             field: K;

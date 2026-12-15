@@ -289,11 +289,14 @@ fetcher en premier argument :
 | `dependsOn(watch, effect)` | échappatoire générique pour toute réaction inter-champs |
 | `createBehavior(def)` | typage d'un littéral de behavior |
 
-Et les **variantes liées au formulaire**, rendues par `behaviorsFor(form)`, où
-tout est inféré depuis la map — c'est la forme à privilégier :
+Et les **variantes liées à la map**, rendues par `behaviorsFor<TFields>()` —
+aucune instance n'est nécessaire, `behaviorsFor(form)` reste possible pour
+inférer la map depuis un formulaire —, où tout est inféré : c'est la forme à
+privilégier :
 
-| `behaviorsFor(form)` | Rôle |
+| `behaviorsFor<TFields>()` | Rôle |
 |---|---|
+| `watched(ctx, name)` | la vue **typée** d'un champ observé, pour un behavior ou un validator écrit à la main — même garde que `ctx.watched` |
 | `loadOptions({ field, on, watch, debounce, fetch })` | idem, typé |
 | `lookup({ field, watch, debounce, fetch })` | idem, typé |
 | `suggest({ field, debounce, fetch })` | champ de recherche : suggestions à la frappe, sans verrou |
@@ -388,6 +391,7 @@ Ajouter un champ = ajouter cette ligne. Le module `form` n'est pas touché.
 | 37 | Un behavior vide un champ déjà touché | `ctx.clear()` vide la valeur **et** rend le champ non touché ; `ctx.setValue(undefined)` garde son sens — écrire sans rien dire de l'interaction | l'arbitrage 16 couvrait l'écriture sur un champ neuf, pas l'effacement d'un champ que l'utilisateur avait déjà rempli : un select dépendant, vidé parce que sa liste change, affichait « requis » pour un effacement que personne n'avait fait — pendant le chargement, et encore après. Le behavior ne pouvait pas l'éviter : `touched` appartient au Controller. Plutôt que de changer le sens de `setValue(undefined)` — un `lookup` qui ne trouve rien écrit `undefined` sans vouloir effacer l'historique du champ —, le contrat gagne un verbe qui dit l'intention. Seul l'**affichage** repart de zéro (arbitrage 24) : le verdict reste rendu, le formulaire ne part pas, et soumettre rallume l'erreur. `loadOptions` s'en sert pour `resetOnReload` |
 | 38 | Les échéances de la soumission | chaque étape de `submit()` a son propre `settleTimeout` — la première validation, l'attente (tous ses tours ensemble), et chaque rejugement de ce qui a bougé ; `reset()` pendant une soumission la **supplante** : il rend lui-même verrous et statut, et la soumission, vérifiée entre chaque étape, rend `false` sans plus rien écrire ni soumettre | le rejugement n'avait aucune échéance : une règle qui ne répond plus rendait `submit()` pendu à vie, le formulaire `submitting` et ses champs verrouillés, que `reset()` ne déverrouillait pas (#19). Une échéance unique pour toute la soumission a été écartée : elle change le contrat documenté, et refuse des soumissions qu'une app réglée sur son étape la plus lente laissait passer. Pour la même raison, le rejugement ne prend pas le reste de l'attente, qui peut valoir 0. Sans jeton, une soumission supplantée qui retombe relâchait les verrous de celle qui l'a suivie. La remise à zéro est au **formulaire**, pas au champ : un `field.reset()` seul, pendant que son formulaire soumet, reste verrouillé |
 | 39 | `locked` / `readonly` / `submitting` et l'écriture | des flags **d'affichage** : le moteur ne refuse aucune écriture sur un champ qui les porte — `change()` et `update({ value })` passent, même pendant `submit()` ; c'est la vue qui les honore (`disabled`, `readOnly`). Une valeur écrite pendant la soumission, une fois la porte passée, peut donc partir sans avoir été jugée | le moteur décrit, la vue décide (pas d'UI dans le moteur). Refuser `change()` (#21) aurait fait du moteur le gardien d'une saisie qu'il ne voit pas, et forcé à distinguer l'utilisateur du code — `ctx.setValue` autorisé, `change` refusé — pour un cas étroit : un input qui ignore `disabled`, ou du code qui écrit pendant la soumission. Ce risque reste au consommateur, et la doc le dit |
+| 40 | `behaviorsFor` sans instance, et une lecture typée pour le code écrit à la main | `behaviorsFor<TFields>()` : le paramètre formulaire devient optionnel, seule la map compte ; le résultat gagne `watched(ctx, name)`, qui rend la vue d'un champ observé typée par la map, depuis un `BehaviorContext` comme depuis un `ValidationContext` | le formulaire n'était lu que pour son type (#37) : exiger une instance forçait un export par formulaire, et interdisait les formulaires produits par une fabrique. Et le contrat d'extension — un `IBehavior` ou un `IValidator` écrit à la main — perdait le typage au premier `ctx.watched(name)`, qui rend `unknown` (#48) : chaque consommateur recréait un cast, là où la règle est zéro `as` hors des ponts documentés. Un seul pont de plus, dans `behaviorsFor.ts`, qui a déjà cette raison d'être |
 
 ---
 
