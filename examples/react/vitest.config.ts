@@ -5,7 +5,9 @@ const source = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /**
  * Les tests de l'exemple tournent contre la **source** des packages, comme la
- * démo : le POC prouve le moteur tel qu'il est dans le repo, pas un build.
+ * démo : ils prouvent le moteur tel qu'il est dans le repo, pas un build. Les
+ * scénarios se jouent à l'écran, avec React Testing Library, sur les deux
+ * implémentations.
  */
 export default defineConfig({
     resolve: {
@@ -16,7 +18,9 @@ export default defineConfig({
         tsconfigPaths: true,
     },
     test: {
-        include: ["test/**/*.test.ts"],
-        environment: "node",
+        include: ["test/**/*.test.{ts,tsx}"],
+        environment: "jsdom",
+        globals: true,
+        setupFiles: ["test/setup.ts"],
     },
 });

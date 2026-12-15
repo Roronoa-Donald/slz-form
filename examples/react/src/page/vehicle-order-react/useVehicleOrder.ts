@@ -743,7 +743,8 @@ export function useVehicleOrder(mode: OrderMode) {
             hidden: hidden(name),
             locked: locked(name),
             readonly: name === "dealerAddress", // dérivé, jamais saisi (B15)
-            loading: busy[name] === true,
+            // Un chargement ou une vérification en vol : visible dans les deux cas, comme le flag `loading` en face.
+            loading: busy[name] === true || checking[name] === true,
             required: REQUIRED.includes(name),
             // « requis » n'est affiché qu'une fois le champ touché, mais le verdict existe dès le montage (B57).
             error: !touched[name] ? undefined
@@ -754,7 +755,7 @@ export function useVehicleOrder(mode: OrderMode) {
             onChange: (next) => change(name, next),
             onBlur: () => blur(name),
         };
-    }, [blur, busy, change, hidden, locked, optionsOf, touched, values, verdicts]);
+    }, [blur, busy, change, checking, hidden, locked, optionsOf, touched, values, verdicts]);
 
     // ── soumission, remise à zéro, chargement ──
     const flush = useCallback(() => {
