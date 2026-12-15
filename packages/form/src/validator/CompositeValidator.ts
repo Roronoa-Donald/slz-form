@@ -1,9 +1,7 @@
 import { EngineGuardError } from "../error/EngineError";
-import {
-    IValidator,
-    type ValidationContext,
-    type ValidationReport,
-} from "./IValidator";
+import { IValidator } from "./IValidator";
+import type { ValidationContext } from "./ValidationContext";
+import type { ValidationReport } from "./ValidationReport";
 
 /**
  * Fait tenir **N validators** sur un champ, chacun gardant ses propres règles.

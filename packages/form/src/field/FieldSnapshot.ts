@@ -1,5 +1,6 @@
 import type { AnyUiFlag, UiState } from "../state";
-import { errorsOf, sameIssues, type ValidationIssue } from "../validator/IValidator";
+import { Issues } from "../validator/Issues";
+import type { ValidationIssue } from "../validator/ValidationIssue";
 import type { OptionValue } from "./Field";
 import type { FieldOption } from "./FieldOption";
 
@@ -60,7 +61,7 @@ export class FieldSnapshot<T = string, M = never> {
 
     /** Les seuls constats bloquants. Dérivé : `issues` est le stockage. */
     get errors(): readonly string[] {
-        return errorsOf(this.issues);
+        return Issues.from(this.issues).errors;
     }
 
     /** Les constats qui ne bloquent pas — la vue en fait ce qu'elle veut. */
@@ -72,7 +73,7 @@ export class FieldSnapshot<T = string, M = never> {
         return this.name === other.name
             && Object.is(this.value, other.value)
             && this.ui.equals(other.ui)
-            && sameIssues(this.issues, other.issues)
+            && Issues.from(this.issues).equals(Issues.from(other.issues))
             && sameOptions(this.options, other.options);
     }
 }
