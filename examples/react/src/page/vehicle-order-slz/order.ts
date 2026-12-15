@@ -1,6 +1,5 @@
 import { FormController } from "slz-form";
 import { hooksFor } from "slz-react-form";
-import { configureApi, demoLatency } from "@/api/vehicle-order";
 import { declareVehicleOrder, type OrderMode, type VehicleOrder, type VehicleOrderFields } from "@/form/vehicle-order";
 
 /** La commande telle que la vue la voit : le formulaire déclaré, et ses hooks liés. */
@@ -8,8 +7,6 @@ export interface BoundOrder extends VehicleOrder {
     readonly mode: OrderMode;
     readonly hooks: ReturnType<typeof hooksFor<VehicleOrderFields>>;
 }
-
-configureApi({ latency: demoLatency });
 
 /**
  * Création et édition sont **le même module** déclaré avec un contexte

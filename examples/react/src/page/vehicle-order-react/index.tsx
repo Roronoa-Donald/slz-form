@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiCalls, configureApi, demoLatency, SAMPLE_RECORD, saveOrder } from "@/api/vehicle-order";
+import { apiCalls, SAMPLE_RECORD, saveOrder } from "@/api/vehicle-order";
 import { isChannel, isRole, type OrderMode } from "@/form/vehicle-order/fields";
 import { compactPlate, formatPlate } from "@/form/vehicle-order/format";
 import { DebugOverlay } from "@/component/DebugOverlay";
@@ -10,9 +10,6 @@ import { useVehicleOrder, type VehicleOrderHook } from "./useVehicleOrder";
 
 /** Lettres, chiffres et tirets, 9 caractères au plus (B62). */
 const plateInput = (typed: string) => compactPlate(typed.replace(/[^A-Za-z0-9-]/g, "").slice(0, 9));
-
-/** La même API simulée, mêmes latences, que l'onglet slz-form. */
-configureApi({ latency: demoLatency });
 
 /**
  * Commande de véhicule, **React pur** : `useState` et des gestionnaires, sans

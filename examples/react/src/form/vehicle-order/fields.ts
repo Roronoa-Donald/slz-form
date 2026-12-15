@@ -17,8 +17,8 @@ export const ROLES = ["seller", "salesManager", "trainee"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Ce qu'un `<select>` renvoie est une chaîne : la garde la rend typée sans cast. */
-export const isChannel = (value: string): value is Channel => (CHANNELS as readonly string[]).includes(value);
-export const isRole = (value: string): value is Role => (ROLES as readonly string[]).includes(value);
+export const isChannel = (value: string): value is Channel => CHANNELS.some((channel) => channel === value);
+export const isRole = (value: string): value is Role => ROLES.some((role) => role === value);
 
 /** Une version, rattachée à sa catégorie : le select groupé qui écrit deux valeurs (B35). */
 export interface VersionRecord {
@@ -35,10 +35,9 @@ export interface VersionRecord {
  * (`referralCode`) et quel validateur est posé (vérification différée en
  * édition), donc il est fixé à la déclaration et ne se change pas après.
  *
- * Tant qu'ils ne sont pas montés, ils ne pèsent ni sur le payload ni sur la
- * validité. `form.mount()` les monte avec les autres : ils entrent alors dans
- * `values()`, et le payload typé (`toVehicleOrderPayload`) est ce qui les
- * tient hors de l'envoi.
+ * Montés ou non, ils n'ont ni règle ni behavior : ils ne pèsent pas sur la
+ * validité, et le payload typé (`toVehicleOrderPayload`) est ce qui les tient
+ * hors de l'envoi.
  */
 export type VehicleOrderContext = {
     mode: OrderMode;

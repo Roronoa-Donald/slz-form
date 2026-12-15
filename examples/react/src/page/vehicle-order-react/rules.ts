@@ -2,8 +2,9 @@ import { compactPlate, isValidVin, normalizePhone } from "@/form/vehicle-order/f
 
 /**
  * Les règles de validation, à la main : des fonctions pures qui renvoient un
- * message ou rien. Les messages sont ceux de l'onglet slz-form, recopiés —
- * cet onglet n'importe rien du moteur, pas même ses constantes.
+ * message ou rien. Les messages sont ceux de l'onglet slz-form, recopiés :
+ * cet onglet n'importe rien du moteur, seulement des types et des fonctions de
+ * format partagés par les deux implémentations.
  */
 
 export const REQUIRED_MESSAGE = "Champ obligatoire";

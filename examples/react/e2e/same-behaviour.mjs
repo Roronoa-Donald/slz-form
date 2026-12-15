@@ -15,8 +15,10 @@ const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 
+// Libellé exact, « * » d'obligation compris : « Code » ne doit pas tomber sur « Code postal ».
+const exact = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( \\*)?$`);
 const field = (label) =>
-    page.locator(".ofield, .ocheck").filter({ has: page.locator(".ofield__label, .ocheck__label", { hasText: label }) }).first();
+    page.locator(".ofield, .ocheck").filter({ has: page.locator(".ofield__label, .ocheck__label", { hasText: exact(label) }) }).first();
 const control = (label) => field(label).locator("input, select").first();
 const observe = async (label) => {
     const f = field(label);
@@ -36,7 +38,7 @@ const context = (index) => page.locator(".context-bar select").nth(index);
 const toggle = (text) => page.locator(".context-bar label", { hasText: text }).locator("input");
 
 const LABELS = ["Rechercher dans l'équipe", "N° de commande", "Code parrainage", "Email", "Téléphone", "Contact", "Pays de livraison", "Région",
-    "Code postal", "Ville", "Plaque", "Recherche par nom", "Nom", "Code", "Adresse", "Marque", "Modèle", "Finition",
+    "Code postal", "Ville", "Plaque", "Recherche par nom", "Recherche par code", "Nom", "Code", "Adresse", "Marque", "Modèle", "Finition",
     "Pack d'options", "GPS", "Toit ouvrant", "Version", "Catégorie", "VIN", "Conseiller", "Concession de rattachement",
     "Financement", "Mensualité", "Devise", "Reprise de l'ancien véhicule", "Plaque reprise", "Note interne"];
 

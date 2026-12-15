@@ -1,6 +1,5 @@
 import {
     behaviorsFor,
-    dependsOn,
     type BehaviorContext,
     type BehaviorState,
     type FieldOption,
@@ -43,11 +42,19 @@ export function extraBehaviorsFor<TFields extends FieldsShape>() {
          * écrit son propre état ; la source n'écrit jamais chez les autres.
          */
         copyMeta<S extends Name, T>(source: S, pick: (meta: MetaOf<TFields[S]>) => T): IBehavior<T> {
-            return dependsOn<T>([source], (ctx) => {
+            const copy = (ctx: BehaviorContext<T>) => {
                 const view = watched(ctx, source);
                 const selected = view?.options.find((option) => option.value === view.value);
                 ctx.setValue(selected?.meta === undefined ? undefined : pick(selected.meta));
-            });
+            };
+            // La valeur **et** l'activité de la source : quand sa liste finit de
+            // charger après qu'une valeur a été posée (enregistrement chargé avant
+            // les options), le meta n'est lisible qu'à ce moment-là.
+            return {
+                watch: [{ field: source, on: ["value", "activity"] }],
+                onMount: copy,
+                onDependencyChanged: copy,
+            };
         },
 
         /**

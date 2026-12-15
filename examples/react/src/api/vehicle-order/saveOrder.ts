@@ -1,8 +1,9 @@
+import type { VehicleOrderPatch, VehicleOrderPayload } from "@/form/vehicle-order/payload";
 import { call, onReset } from "./client";
 
 export interface SavedOrder {
     readonly id: string;
-    readonly payload: object;
+    readonly payload: VehicleOrderPayload | VehicleOrderPatch;
 }
 
 const saved: SavedOrder[] = [];
@@ -13,8 +14,11 @@ export function savedOrders(): readonly SavedOrder[] {
     return saved;
 }
 
-/** Envoie une commande, en création (PUT) comme en édition (PATCH) : le serveur ne fait pas la différence ici. */
-export function saveOrder(payload: object): Promise<SavedOrder> {
+/**
+ * Enregistre une commande : le payload complet (PUT), ou le seul financement
+ * (PATCH) qu'envoie sur le web un profil autre que chef des ventes en édition (B73).
+ */
+export function saveOrder(payload: VehicleOrderPayload | VehicleOrderPatch): Promise<SavedOrder> {
     return call("saveOrder", "number" in payload ? String(payload.number) : "", () => {
         const order = { id: `o-${saved.length + 1}`, payload };
         saved.push(order);

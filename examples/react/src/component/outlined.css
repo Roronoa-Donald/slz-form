@@ -228,7 +228,7 @@
     border-color: transparent;
 }
 
-/* ── case à cocher : case + libellé, comme un FormControlLabel ──────────── */
+/* ── case à cocher : case + libellé sur une ligne ─────────────────────── */
 .oform .ocheck {
     display: flex;
     align-items: center;

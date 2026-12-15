@@ -4,6 +4,7 @@ export { apiCalls, configureApi, resetApi, type ApiOptions } from "./client";
 export { demoLatency } from "./demoLatency";
 export { getAdvisor } from "./getAdvisor";
 export { getDealer } from "./getDealer";
+export { getOrder } from "./getOrder";
 export { listAdvisors, type AdvisorRecord } from "./listAdvisors";
 export { listBrands } from "./listBrands";
 export { listCurrencies } from "./listCurrencies";

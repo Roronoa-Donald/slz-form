@@ -58,7 +58,8 @@ export function toVehicleOrderPayload(form: FormController<VehicleOrderFields>):
     const read = <K extends Name>(name: K): ValueOf<VehicleOrderFields[K]> | undefined => form.get(name)?.snapshot.value;
 
     const financing = read("financing") === true;
-    const referral = form.has("referralCode") ? { referralCode: nullable(read("referralCode")) } : {};
+    // Présent en création seulement : rendu, donc monté, ou absent du payload (B12).
+    const referral = form.get("referralCode")?.isMounted === true ? { referralCode: nullable(read("referralCode")) } : {};
 
     return {
         number: read("orderNumber") ?? "",

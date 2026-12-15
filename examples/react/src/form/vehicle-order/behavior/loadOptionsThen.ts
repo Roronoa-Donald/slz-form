@@ -13,6 +13,8 @@ export function loadOptionsThen<T, M>(params: {
     watch?: readonly string[];
     fetch: (ctx: BehaviorContext<T, M>) => Promise<readonly FieldOption<OptionValue<T>, M>[]>;
     then: (ctx: BehaviorContext<T, M>, options: readonly FieldOption<OptionValue<T>, M>[]) => BehaviorState;
+    /** Appelé quand `fetch` échoue, la liste vidée ; sans lui, l'échec est silencieux comme dans `loadOptions`. */
+    onError?: (error: unknown, ctx: BehaviorContext<T, M>) => void;
 }): IBehavior<T, M> {
     const runs = new Map<string, number>();
     const keyOf = (ctx: BehaviorContext<T, M>): string => `${ctx.form.name}\u0000${ctx.name}`;
@@ -31,11 +33,12 @@ export function loadOptionsThen<T, M>(params: {
             }
             ctx.setOptions(options);
             return params.then(ctx, options).idle();
-        } catch {
+        } catch (error) {
             if (!fresh()) {
                 return ctx.state;
             }
             ctx.setOptions([]);
+            params.onError?.(error, ctx);
             return ctx.state.idle().unlock();
         }
     };
