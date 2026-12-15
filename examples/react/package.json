@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "D\u00e9mo React : le m\u00eame formulaire \u00e9crit avec slz-form et en useState, c\u00f4te \u00e0 c\u00f4te",
+  "description": "Démo React : le même formulaire écrit avec slz-form et en useState, côte à côte",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test:e2e": "node e2e/compare.mjs"
+    "test:e2e": "node e2e/same-behaviour.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "react": "^19.2.6",
