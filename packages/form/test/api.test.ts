@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
     behaviorsFor,
     ExternalValidator,
     FormController,
     IValidator,
     type IBehavior,
+    type IssueMeta,
     type ValidationContext,
     type ValidationReport,
 } from "../src/index";
@@ -64,6 +65,10 @@ describe("A1 — le validator déclare ses dépendances et lit le formulaire", (
 });
 
 describe("A2 — constats structurés", () => {
+    it("IssueMeta est le constat moins ce que le rapport fournit : aujourd'hui, un code", () => {
+        expectTypeOf<IssueMeta>().toEqualTypeOf<{ readonly code?: string }>();
+    });
+
     it("un avertissement remonte sans bloquer la validité", async () => {
         const form = new FormController<{ w: string }>({ name: "a2" });
         class Suspicious extends IValidator<string> {
