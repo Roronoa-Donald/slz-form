@@ -9,11 +9,13 @@ import type {
     WatchedValues,
 } from "../field";
 import type { FormController } from "../form/FormController";
+import { clearOn } from "./clearOn";
 import { loadOptions, type LoadOptionsTrigger } from "./loadOptions";
 import { lockWhile } from "./lockWhile";
 import { lookup } from "./lookup";
 import { openWhilePending, type PendingState } from "./pending";
 import { prefill } from "./prefill";
+import { readOnly } from "./readOnly";
 import type { WatchReader } from "./WatchReader";
 
 /**
@@ -192,6 +194,21 @@ export function behaviorsFor<TFields extends FieldsShape = MissingFields>(_form?
                 return allValid ? ctx.state.unlock() : ctx.state.lock();
             };
             return { watch, onMount: compute, onDependencyChanged: compute };
+        },
+
+        /**
+         * Vide le champ — valeur **et** `touched` — quand l'un des champs
+         * observés **passe d'une valeur à une autre** : un code postal n'a plus
+         * de sens quand le pays change. Un préremplissage qui arrive (de vide à
+         * une valeur) ou une remise à zéro (d'une valeur à vide) ne vident rien.
+         */
+        clearOn<W extends Name>(params: { watch: readonly W[] }): IBehavior<never, never> {
+            return clearOn<never>(params.watch);
+        },
+
+        /** Champ dérivé : lisible, jamais saisi. Émet `readonly` au montage. */
+        readOnly(): IBehavior<never, never> {
+            return readOnly<never>();
         },
 
         /** Émet `invisible` tant que la condition tient. */

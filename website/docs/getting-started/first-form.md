@@ -77,7 +77,7 @@ export type CarFields = {
 
 export const carForm = new FormController<CarFields>({ name: "car-configuration" });
 
-export const { lookup, loadOptions, suggest, prefill, lockWhile, lockUntilValid, hideWhen } =
+export const { lookup, loadOptions, suggest, prefill, lockWhile, lockUntilValid, hideWhen, clearOn, readOnly } =
     behaviorsFor(carForm);
 export const { useField, useForm, useFieldArray } = hooksFor(carForm);
 ```
@@ -109,7 +109,7 @@ until it is fixed, import the form's own module instead
 
 ## The ready-made behaviors
 
-`behaviorsFor(carForm)` returns seven helpers, all typed by the map. The fields
+`behaviorsFor(carForm)` returns nine helpers, all typed by the map. The fields
 you list in `watch` are exactly what the callback receives, with their types:
 
 ```ts
@@ -130,6 +130,8 @@ lookup({
 | `lockWhile({ watch, when })` | locks the field while `when` returns `true` |
 | `hideWhen({ watch, when })` | hides the field (`invisible`) while `when` returns `true` |
 | `lockUntilValid({ watch })` | locks the field until every watched field is accepted by its validator |
+| `clearOn({ watch })` | clears the field — value **and** `touched` — when a watched field goes from one value to another; a prefill arriving (empty to a value) or a reset (a value to empty) clears nothing. A required field does not show "required" for a clearing the user did not do |
+| `readOnly()` | marks the field `readonly` on mount: a derived field, readable, never typed into |
 
 A few options worth knowing:
 
@@ -152,8 +154,9 @@ are in the [API reference](/docs/reference/slz-form).
 
 Some of them also exist as plain functions, with their own signatures and no
 typing by the map: `lookup(fetcher, params)`, `loadOptions(fetcher, params)`,
-`prefill(fetcher)`, `lockWhile(condition, watch)`, `hideWhen(watch, predicate)`.
-`suggest` and `lockUntilValid` exist only in `behaviorsFor`. `dependsOn(watch,
+`prefill(fetcher)`, `lockWhile(condition, watch)`, `hideWhen(watch, predicate)`,
+`clearOn(watch)`, `readOnly()`. `suggest` and `lockUntilValid` exist only in
+`behaviorsFor`. `dependsOn(watch,
 effect)` and `createBehavior(definition)` help you write your own. Prefer the
 `behaviorsFor` versions.
 

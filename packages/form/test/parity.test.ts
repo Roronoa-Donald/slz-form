@@ -292,4 +292,47 @@ describe("parité — ce qui exigeait de modifier le cœur", () => {
         await until(() => profile.snapshot.value === "Ada");
         expect(profile.snapshot.hasFlag("skeleton")).toBe(false);
     });
+
+    it("vider un champ quand sa dépendance change, sans le marquer touché : `clearOn`", async () => {
+        const { clearOn } = behaviorsFor<{ country: string; postcode: string }>();
+        const form = new FormController<{ country: string; postcode: string }>({ name: "p-clear" });
+        const country = form.field("country", {});
+        const postcode = form.field("postcode", { required: true, behaviors: [clearOn({ watch: ["country"] })] });
+        country.mount();
+        postcode.mount();
+        form.mount();
+
+        country.change("FR");
+        postcode.change("75001");
+        postcode.blur();
+        await wait(20);
+        expect(postcode.snapshot.value).toBe("75001");
+        expect(postcode.snapshot.hasFlag("touched")).toBe(true);
+
+        country.change("CH");
+        await wait(20);
+        expect(postcode.snapshot.value).toBeUndefined();
+        // Vidé par le moteur, pas par l'utilisateur : « requis » ne s'allume pas…
+        expect(postcode.snapshot.hasFlag("touched")).toBe(false);
+        expect(postcode.snapshot.hasFlag("error")).toBe(false);
+        // …mais le verdict reste : vide et obligatoire, le formulaire ne part pas.
+        expect(postcode.snapshot.errors.length).toBeGreaterThan(0);
+        expect(form.snapshot.hasFlag("error")).toBe(true);
+    });
+
+    it("un champ dérivé, lisible et jamais saisi : `readOnly`", async () => {
+        const { readOnly } = behaviorsFor<{ category: string }>();
+        const form = new FormController<{ category: string }>({ name: "p-readonly" });
+        const category = form.field("category", { behaviors: [readOnly()] });
+        category.mount();
+        form.mount();
+        await wait(10);
+
+        expect(category.snapshot.hasFlag("readonly")).toBe(true);
+        expect(category.snapshot.hasFlag("locked")).toBe(false);
+        category.unmount();
+        category.mount();
+        await wait(10);
+        expect(category.snapshot.hasFlag("readonly")).toBe(true);
+    });
 });
