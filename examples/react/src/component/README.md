@@ -7,7 +7,16 @@ connaît ni le moteur ni un formulaire précis.
   indication, erreur, badges, compteur de rendus. Elle reçoit des booléens et
   des chaînes ; le contrôle natif est rendu par le composant de champ de
   chaque onglet.
-- `Tabs`, `DebugOverlay`, `renderCounter` — la coquille et son inspecteur.
+- `Tabs`, `DebugOverlay` — la coquille et son tiroir d'inspection.
+- `DebugPortal`, `debugDrawerBody` — le corps du tiroir est un nœud DOM créé
+  une fois ; chaque page y envoie son inspecteur par un portail, sans que le
+  tiroir ne se remonte ni ne rende la page.
+- `DebugTabs`, `DebugObject`, `DebugGraph`, `DebugLegend` — les sous-onglets de
+  l'inspecteur : la liste des champs, l'objet brut, les dépendances, la légende.
+- `FlagIcons`, `flagIconTable` — un pictogramme par état, avec sa tooltip.
+- `renderCounter`, `RenderTotal` — les compteurs de rendus, hors de l'état React.
+- `spotField` — fait défiler jusqu'au champ cliqué dans l'inspecteur et le
+  surligne un instant.
 - `outlined.css` — le style des champs, des sections et de la barre de
   contexte.
 

@@ -66,6 +66,11 @@ export function Page() {
     }, [active, id]);
 
     const select = (next: string) => {
+        // Recliquer la commande ouverte : rien à recharger. Sans ce garde, `record`
+        // repassait à « loading » sans que l'effet, lié à `id`, ne rejoue.
+        if (next === id) {
+            return;
+        }
         setId(next);
         setRecord(next === NEW_ORDER ? undefined : "loading");
     };

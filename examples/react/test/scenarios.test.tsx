@@ -139,6 +139,16 @@ describe.each(TABS)("Commande · %s", (_tab, tabId) => {
             expect(valueOf("Pays de livraison")).toBe("CH");
         });
 
+        it("B3 — recliquer la commande déjà ouverte ne bloque pas sur le chargement", async () => {
+            await open("edit");
+            await settled();
+            fireEvent.click(screen.getByText(`Modifier ${SAMPLE_RECORD.id}`));
+            await settled();
+            expect(visible("N° de commande")).toBe(true);
+            expect(valueOf("Contact")).toBe("Ada Lovelace");
+            expect(document.querySelector(".loader")).toBeNull();
+        });
+
         it.fails("B3 — 🕳️ « Réinitialiser » ne revient pas à l'enregistrement chargé : pas de nouvelle valeur initiale", async () => {
             await open("edit");
             await settled();

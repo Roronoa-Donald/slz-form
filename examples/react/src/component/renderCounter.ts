@@ -4,11 +4,11 @@ let total = 0;
 let scheduled = false;
 
 /**
- * Demo instrument, deliberately outside React: it shows which components
- * actually re-render when a single field changes. A page resets the counters
- * when it opens, so every number reads "since the page opened".
+ * Instrument de démo, volontairement hors de React : il montre quels composants
+ * rendent vraiment quand un seul champ change. Une page remet les compteurs à
+ * zéro à l'ouverture, chaque nombre se lit donc « depuis l'ouverture ».
  *
- * StrictMode renders twice, so read the counters relatively, not absolutely.
+ * StrictMode rend deux fois : lire les compteurs en relatif, pas en absolu.
  */
 export function countRender(key: string): number {
     const next = (counts.get(key) ?? 0) + 1;
@@ -24,15 +24,15 @@ export function resetRenderCounts(): void {
     notify();
 }
 
-/** The sum of every counter since the last reset. */
+/** La somme de tous les compteurs depuis la dernière remise à zéro. */
 export function renderTotal(): number {
     return total;
 }
 
 /**
- * Called with the total after a batch of renders, from a microtask: never
- * during a render, and never through React state, so listening costs no
- * render. Returns the unsubscribe.
+ * Appelé avec le total après une salve de rendus, depuis une microtâche : jamais
+ * pendant un rendu, jamais par un état React, donc écouter ne coûte aucun
+ * rendu. Rend la désinscription.
  */
 export function onRenderTotal(listener: (total: number) => void): () => void {
     listeners.add(listener);

@@ -89,7 +89,7 @@ export function WithSlzPage({ id, record }: { id: string; record?: VehicleOrderR
     // semer des valeurs avant déclaration ».
     const [, rerender] = useReducer((count: number) => count + 1, 0);
     useLayoutEffect(() => vehicleOrderForm.get("mode")?.listen(rerender), []);
-    useLayoutEffect(() => { openOrder(mode, record) }, [mode, record]);
+    useLayoutEffect(() => { openOrder(mode, record); }, [mode, record]);
 
     return (
         <div className="oform">

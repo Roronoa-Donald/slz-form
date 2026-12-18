@@ -17,8 +17,6 @@ export const ROLES = ["seller", "salesManager", "trainee"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Ce qu'un `<select>` renvoie est une chaîne : la garde la rend typée sans cast. */
-export const isChannel = (value: string): value is Channel => CHANNELS.some((channel) => channel === value);
-export const isRole = (value: string): value is Role => ROLES.some((role) => role === value);
 
 /** Les rôles tels que la barre de contexte les propose : une option par valeur de `ROLES`. */
 export const ROLE_OPTIONS = [

@@ -33,10 +33,6 @@ export function vinCheckDigit(vin: string): string | null {
     return remainder === 10 ? "X" : String(remainder);
 }
 
-/** Un VIN de 17 caractères dont la clé de contrôle est la bonne (B61). */
-export function isValidVin(vin: string): boolean {
-    return vinError(vin) === undefined;
-}
 
 export const VIN_LENGTH = 17;
 

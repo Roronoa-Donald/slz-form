@@ -38,7 +38,7 @@ export function WithoutSlzPage({ id, record }: { id: string; record?: VehicleOrd
     return (
         <div className="oform">
             <RenderTotal />
-      
+
             {/* Le contexte d'application — rôle, canal, toggles — rendu avec les
                 mêmes composants que les champs : la barre reçoit des vues du hook,
                 et « livrée » n'est rendue qu'en édition. */}
