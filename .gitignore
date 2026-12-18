@@ -34,3 +34,6 @@ website/docs/reference/
 
 # Sorties incrémentales de tsc
 *.tsbuildinfo
+
+# Sorties de PR Lens (diagrammes regénérés depuis le diff, jeton de canvas)
+.pr-lens/
