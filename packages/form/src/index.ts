@@ -98,6 +98,7 @@ export type { ArrayNameOf, FieldArray, PlainNameOf, RowOf } from "./array/FieldA
 // ── utilitaires ───────────────────────────────────────────────────────────
 export { behaviorsFor, type MissingFields } from "./util/behaviorsFor";
 export type { WatchReader } from "./util/WatchReader";
+export { clearOn } from "./util/clearOn";
 export { createBehavior } from "./util/createBehavior";
 export { dependsOn } from "./util/dependsOn";
 export { hideWhen } from "./util/hideWhen";
@@ -109,3 +110,4 @@ export type { LookupParams } from "./util/lookup";
 export { lockedWhilePending, openWhilePending } from "./util/pending";
 export type { PendingState } from "./util/pending";
 export { prefill } from "./util/prefill";
+export { readOnly } from "./util/readOnly";

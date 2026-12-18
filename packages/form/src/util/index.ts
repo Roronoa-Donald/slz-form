@@ -6,6 +6,8 @@ export * from "./prefill";
 export * from "./lockWhile";
 export * from "./hideWhen";
 export * from "./dependsOn";
+export * from "./clearOn";
+export * from "./readOnly";
 export * from "./lookup";
 export * from "./WatchReader";
 export * from "./behaviorsFor";

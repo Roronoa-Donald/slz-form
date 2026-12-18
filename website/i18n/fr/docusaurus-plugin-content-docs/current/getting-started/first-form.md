@@ -78,7 +78,7 @@ export type CarFields = {
 
 export const carForm = new FormController<CarFields>({ name: "car-configuration" });
 
-export const { lookup, loadOptions, suggest, prefill, lockWhile, lockUntilValid, hideWhen } =
+export const { lookup, loadOptions, suggest, prefill, lockWhile, lockUntilValid, hideWhen, clearOn, readOnly } =
     behaviorsFor(carForm);
 export const { useField, useForm, useFieldArray } = hooksFor(carForm);
 ```
@@ -133,6 +133,8 @@ lookup({
 | `lockWhile({ watch, when })` | verrouille le champ tant que `when` renvoie `true` |
 | `hideWhen({ watch, when })` | masque le champ (`invisible`) tant que `when` renvoie `true` |
 | `lockUntilValid({ watch })` | verrouille le champ jusqu'à ce que chaque champ observé soit accepté par son validator |
+| `clearOn({ watch })` | vide le champ — valeur **et** `touched` — quand un champ observé change : un champ obligatoire n'affiche pas « requis » pour un effacement que l'utilisateur n'a pas fait |
+| `readOnly()` | marque le champ `readonly` au montage : un champ dérivé, lisible, jamais saisi |
 
 Quelques options bonnes à connaître :
 
@@ -157,8 +159,8 @@ votre `fetch`. Les signatures exactes sont dans la
 Certains existent aussi en fonctions nues, avec leurs propres signatures et
 sans typage par la map : `lookup(fetcher, params)`,
 `loadOptions(fetcher, params)`, `prefill(fetcher)`,
-`lockWhile(condition, watch)`, `hideWhen(watch, predicate)`. `suggest` et
-`lockUntilValid` n'existent que dans `behaviorsFor`. `dependsOn(watch, effect)`
+`lockWhile(condition, watch)`, `hideWhen(watch, predicate)`, `clearOn(watch)`,
+`readOnly()`. `suggest` et `lockUntilValid` n'existent que dans `behaviorsFor`. `dependsOn(watch, effect)`
 et `createBehavior(definition)` vous aident à écrire les vôtres. Préférez les
 versions de `behaviorsFor`.
 
