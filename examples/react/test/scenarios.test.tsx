@@ -10,21 +10,16 @@
  *   ⬜  hors formulaire (routing, dialogues), noté en `it.todo` pour garder la numérotation.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiCalls, configureApi, resetApi, SAMPLE_RECORD, savedOrders, type ApiOptions } from "@/api/vehicle-order";
+import { apiCalls, configureApi, resetApi, SAMPLE_RECORD, savedOrders, type ApiOptions } from "@/api";
+import { REQUIRED_MESSAGE } from "@/page/with-slz/field";
 import {
     ADVISOR_INACTIVE,
     ORDER_NUMBER_TAKEN,
     PLATE_FORMAT,
-    REQUIRED_MESSAGE,
     type OrderMode,
-    type VehicleOrderRecord,
-} from "@/form/vehicle-order";
-import { VehicleOrderReactPage } from "@/page/vehicle-order-react";
-import { OrderForm as ReactOrderForm } from "@/page/vehicle-order-react/OrderForm";
-import { VehicleOrderSlzPage } from "@/page/vehicle-order-slz";
-import { OrderForm as SlzOrderForm } from "@/page/vehicle-order-slz/OrderForm";
+} from "@/form";
+import { Page } from "@/page";
 import {
     blur,
     button,
@@ -56,20 +51,13 @@ import {
 const UNVERIFIED_MESSAGE = "Vérification indisponible";
 const SERVER_MESSAGE = "Refusé par le serveur (422)";
 
-interface Tab {
-    readonly Page: ComponentType;
-    readonly OrderForm: ComponentType<{ mode: OrderMode; record?: VehicleOrderRecord }>;
-}
-
-const TABS: readonly [string, Tab][] = [
-    ["slz-form", { Page: VehicleOrderSlzPage, OrderForm: SlzOrderForm }],
-    ["React pur", { Page: VehicleOrderReactPage, OrderForm: ReactOrderForm }],
+/** Les deux implémentations, par l'onglet que `?tab=` sélectionne. */
+const TABS: readonly [string, string][] = [
+    ["slz-form", "with-slz"],
+    ["React pur", "without-slz"],
 ];
 
-/** L'enregistrement de la démo, en Suisse : la première devise n'y est pas celle enregistrée (B33). */
-const SWISS_RECORD: VehicleOrderRecord = { ...SAMPLE_RECORD, deliveryCountry: "CH", postcode: "1200", deliveryCity: undefined };
-
-describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
+describe.each(TABS)("Commande · %s", (_tab, tabId) => {
     beforeEach(() => {
         // Les temporisations (latences simulées, débounces) tournent sur une horloge
         // contrôlée qui suit aussi le temps réel : `wait(ms)` avance exactement de
@@ -83,12 +71,22 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         vi.useRealTimers();
     });
 
-    /** Ouvre la page dans un mode ; en édition, attend que l'enregistrement soit à l'écran. */
-    async function open(mode: OrderMode = "create", api: ApiOptions = {}) {
-        configureApi(api);
+    /** Monte la coquille sur l'onglet testé, en création. */
+    function mount() {
+        window.history.replaceState(null, "", `?tab=${tabId}`);
         render(<Page />);
-        if (mode === "edit") {
-            fireEvent.click(screen.getByText("Modifier CMD-1001"));
+    }
+
+    /**
+     * Ouvre une commande : `create`, `edit` (la commande de démo) ou l'id d'une
+     * commande que la fausse API connaît ; attend qu'elle soit à l'écran.
+     */
+    async function open(target: OrderMode | string = "create", api: ApiOptions = {}) {
+        configureApi(api);
+        mount();
+        if (target !== "create") {
+            const id = target === "edit" ? SAMPLE_RECORD.id : target;
+            fireEvent.click(screen.getByText(`Modifier ${id}`));
             await waitFor(() => expect(visible("N° de commande")).toBe(true));
         }
     }
@@ -130,15 +128,15 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             expect(document.querySelectorAll(".chip--touched")).toHaveLength(0);
         });
 
-        it("B3 — 🐛 l'état se resynchronise quand l'enregistrement change", async () => {
-            configureApi({});
-            const { rerender } = render(<OrderForm mode="edit" record={SAMPLE_RECORD} />);
+        it("B3 — 🐛 ouvrir une autre commande resynchronise tout l'état", async () => {
+            await open("edit");
             await settled();
             expect(valueOf("Contact")).toBe("Ada Lovelace");
-            rerender(<OrderForm mode="edit" record={{ ...SAMPLE_RECORD, customerContact: "Grace", plate: "ZZ999ZZ" }} />);
+            fireEvent.click(screen.getByText("Modifier CMD-1002"));
+            await waitFor(() => expect(valueOf("Contact")).toBe("Grace Hopper"));
             await settled();
-            expect(valueOf("Contact")).toBe("Grace");
             expect(valueOf("Plaque")).toBe("ZZ-999-ZZ");
+            expect(valueOf("Pays de livraison")).toBe("CH");
         });
 
         it.fails("B3 — 🕳️ « Réinitialiser » ne revient pas à l'enregistrement chargé : pas de nouvelle valeur initiale", async () => {
@@ -165,7 +163,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             });
             observer.observe(document.body, { childList: true, subtree: true });
             try {
-                render(<Page />);
+                mount();
                 fireEvent.click(screen.getByText("Modifier CMD-1001"));
                 expect(screen.getByText(/Chargement de la commande/)).toBeInTheDocument();
                 expect(visible("N° de commande")).toBe(false);
@@ -482,8 +480,7 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
         });
 
         it("B33 — 🐛 la devise enregistrée n'est pas écrasée par la première option au chargement", async () => {
-            configureApi({});
-            render(<OrderForm mode="edit" record={SWISS_RECORD} />); // CH, dont la première devise est CHF
+            await open("CMD-1002"); // CH, dont la première devise est CHF
             await settled();
             expect(optionValues("Devise")).toEqual(["CHF", "EUR"]);
             expect(valueOf("Devise")).toBe("EUR");
@@ -866,13 +863,14 @@ describe.each(TABS)("Commande · %s", (_tab, { Page, OrderForm }) => {
             expect(validity()).toBe("incomplet");
         });
 
-        it("B65 — un conseiller injoignable : « non vérifié », et la soumission est refusée", async () => {
+        it("B65 — un conseiller injoignable : « non vérifié », et l'envoi est impossible", async () => {
             await open("create", { fail: (operation) => operation === "getAdvisor" });
             await fillValid();
+            expect(button("Créer la commande").disabled).toBe(false);
             choose("Conseiller", "a-1");
             await waitFor(() => expect(errorShown("Conseiller")).toBe(UNVERIFIED_MESSAGE));
-            await submit();
-            expect(message()).toMatch(/Refusé/);
+            // Un verdict manquant est une erreur : le bouton se désactive, rien ne part.
+            expect(button("Créer la commande").disabled).toBe(true);
         });
 
         it("B68 — 🐛 les drapeaux d'erreur sont recalculés à chaque passe", async () => {

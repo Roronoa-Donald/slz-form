@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { configureApi, demoLatency } from "@/api/vehicle-order";
+import { configureApi, demoLatency } from "@/api";
 import App from "./App";
 
 // L'API simulée est configurée une fois pour toute l'application : des latences

@@ -1,18 +1,25 @@
-import { useState, type ReactNode } from "react";
-
-export interface DebugOverlayProps {
-    title: string;
-    children: ReactNode;
-}
+import { useLayoutEffect, useRef, useState } from "react";
+import { debugDrawerBody } from "./debugDrawerBody";
 
 /**
- * Right-hand drawer, collapsed by default, opened by its toggle.
+ * Le tiroir d'inspection, à droite, replié par défaut.
  *
- * Kept out of the form's grid so the forms themselves stay side by side and the
- * inspector never steals horizontal space.
+ * Il vit dans la coquille, à côté des pages, avec son propre état : ouvrir ou
+ * fermer ne re-rend que lui. Son corps est le nœud de `debugDrawerBody`, que
+ * les pages remplissent par `DebugPortal`. Hors de la grille du formulaire,
+ * pour ne jamais lui voler de largeur.
  */
-export function DebugOverlay({ title, children }: DebugOverlayProps) {
+export function DebugOverlay({ title }: { title: string }) {
     const [open, setOpen] = useState(false);
+    const host = useRef<HTMLElement>(null);
+
+    useLayoutEffect(() => {
+        const body = debugDrawerBody();
+        host.current?.appendChild(body);
+        return () => {
+            body.remove();
+        };
+    }, []);
 
     return (
         <>
@@ -25,11 +32,10 @@ export function DebugOverlay({ title, children }: DebugOverlayProps) {
                 {open ? "✕" : "🛠"} <span>{open ? "Fermer" : "Debugger"}</span>
             </button>
 
-            <aside className={`overlay${open ? " is-open" : ""}`} aria-hidden={!open}>
+            <aside ref={host} className={`overlay${open ? " is-open" : ""}`} aria-hidden={!open}>
                 <header className="overlay__head">
                     <h2>{title}</h2>
                 </header>
-                <div className="overlay__body">{children}</div>
             </aside>
         </>
     );

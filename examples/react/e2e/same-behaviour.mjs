@@ -44,12 +44,12 @@ const context = (index) => page.locator(".context-bar select").nth(index);
 const settle = async () => {
     await page.waitForTimeout(50);
     await page.waitForFunction(
-        () => document.querySelector(".oform .loader, .ofield__spinner, .chip--loading") === null,
+        () => document.querySelector(".loader, .ofield__spinner, .chip--loading") === null,
         null,
         { timeout: 15_000 },
     );
 };
-const toggle = (text) => page.locator(".context-bar label", { hasText: text }).locator("input");
+const toggle = (text) => page.locator(".context-bar .ocheck", { hasText: text }).locator("input");
 
 const LABELS = ["Rechercher dans l'équipe", "N° de commande", "Code parrainage", "Email", "Téléphone", "Contact", "Pays de livraison", "Région",
     "Code postal", "Ville", "Plaque", "Recherche par nom", "Recherche par code", "Nom", "Code", "Adresse", "Marque", "Modèle", "Finition",
@@ -62,7 +62,7 @@ const snapshot = async (step) => {
     for (const label of LABELS) {
         out[label] = await observe(label);
     }
-    out.actions = (await page.locator(".actions .chip").first().textContent()) + " / " + ((await page.locator(".actions button").first().count()) ? await page.locator(".actions button").first().textContent() : "no button");
+    out.actions = (await page.locator(".actions .chip").first().textContent()) + " / " + ((await page.locator(".actions button").first().count()) ? (await page.locator(".actions button").first().textContent()) + ((await page.locator(".actions button").first().isDisabled()) ? " (disabled)" : "") : "no button");
     out.message = (await page.locator(".actions__message").count()) ? await page.locator(".actions__message").textContent() : "";
     out.notice = (await page.locator(".actions__notice").count()) ? await page.locator(".actions__notice").textContent() : "";
     return out;
@@ -172,14 +172,14 @@ async function scenario(tab) {
     // aller-retour de mode : un formulaire neuf à chaque fois, rien ne survit
     await toggle("Numérotation auto").uncheck();
     await control("Email").fill("retour@example.com");
-    await page.locator(".mode-switch .tab", { hasText: "Modifier" }).click();
+    await page.locator(".mode-switch .tab", { hasText: "Modifier CMD-1001" }).click();
     await settle();
     await page.locator(".mode-switch .tab", { hasText: "Nouvelle" }).click();
     await settle();
     steps.push(await snapshot("back to create"));
 
     // édition
-    await page.locator(".mode-switch .tab", { hasText: "Modifier" }).click();
+    await page.locator(".mode-switch .tab", { hasText: "Modifier CMD-1001" }).click();
     await settle();
     steps.push(await snapshot("edit loaded"));
     await page.locator(".actions button", { hasText: "Réinitialiser" }).click();
@@ -187,7 +187,7 @@ async function scenario(tab) {
     steps.push(await snapshot("edit reset"));
     await page.locator(".mode-switch .tab", { hasText: "Nouvelle" }).click();
     await settle();
-    await page.locator(".mode-switch .tab", { hasText: "Modifier" }).click();
+    await page.locator(".mode-switch .tab", { hasText: "Modifier CMD-1001" }).click();
     await settle();
     await control("Recherche par nom").fill("d-1");
     await settle();
@@ -210,8 +210,8 @@ async function scenario(tab) {
     return steps;
 }
 
-const slz = await scenario("order");
-const react = await scenario("react");
+const slz = await scenario("with-slz");
+const react = await scenario("without-slz");
 await browser.close();
 
 let diffs = 0;

@@ -1,1 +1,0 @@
-export { extraBehaviorsFor } from "./extraBehaviorsFor";
