@@ -1,7 +1,10 @@
-import { type VehicleOrderFields } from "../fields";
-import { extraBehaviorsFor } from "./extraBehaviorsFor";
+import { orderBehaviors } from "../orderBehaviors";
 
-const { clearOn } = extraBehaviorsFor<VehicleOrderFields>();
+const { clearOn } = orderBehaviors;
 
-/** Vidé quand le pays de livraison change : code postal, ville, plaque. */
-export const clearOnCountryChange = clearOn(["deliveryCountry"]);
+/**
+ * Vidés quand le pays de livraison **passe d'un pays à un autre** : code
+ * postal, ville, plaque (B29). Un pays qui arrive sur un champ vide — le
+ * préremplissage d'une commande chargée — ou un pays effacé ne vident rien.
+ */
+export const clearOnCountryChange = clearOn({ watch: ["deliveryCountry"] });

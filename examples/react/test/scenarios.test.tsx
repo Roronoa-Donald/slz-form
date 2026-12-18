@@ -429,6 +429,36 @@ describe.each(TABS)("Commande · %s", (_tab, tabId) => {
             expect(optionValues("Devise")).toEqual(["EUR"]);
         });
 
+        it("B29 — un pays qui s'efface, ou qui arrive sur du vide, ne vide pas le code postal", async () => {
+            await open();
+            await settled();
+            // Saisis avant le pays : le pays qui arrive ne les efface pas, mais ses listes chargent.
+            typeInto("Code postal", "75001");
+            typeInto("Ville", "Paris");
+            typeInto("Plaque", "AB123CD");
+            choose("Pays de livraison", "FR");
+            await settled();
+            expect(valueOf("Code postal")).toBe("75001");
+            expect(valueOf("Ville")).toBe("Paris");
+            expect(valueOf("Plaque")).toBe("AB-123-CD");
+            expect(optionValues("Région")).toEqual(["idf", "ara"]);
+            // Le pays effacé : les champs gardent ce qu'ils ont, les listes se vident.
+            choose("Pays de livraison", "");
+            await settled();
+            expect(valueOf("Code postal")).toBe("75001");
+            expect(valueOf("Ville")).toBe("Paris");
+            expect(optionValues("Région")).toEqual([]);
+            // D'un pays à un autre, là, ils n'ont plus de sens — et repartent non touchés.
+            choose("Pays de livraison", "DE");
+            await settled();
+            choose("Pays de livraison", "FR");
+            await settled();
+            expect(valueOf("Code postal")).toBe("");
+            expect(valueOf("Ville")).toBe("");
+            expect(valueOf("Plaque")).toBe("");
+            expect(errorShown("Code postal")).toBeUndefined();
+        });
+
         it("B29 — 🐛 la réponse d'un pays abandonné arrive en retard : elle est ignorée", async () => {
             await open("create", { latency: (operation, argument) => (operation === "listRegions" && argument === "FR" ? 80 : 0) });
             await settled();

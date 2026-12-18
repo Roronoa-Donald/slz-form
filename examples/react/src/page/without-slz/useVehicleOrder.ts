@@ -546,17 +546,21 @@ export function useVehicleOrder(mode: OrderMode) {
         assignRef.current(name, undefined);
     }, [setFlag]);
 
-    const propagate = useCallback((name: FieldName) => {
+    const propagate = useCallback((name: FieldName, previous: Values[FieldName]) => {
         switch (name) {
             case "orderNumber":
                 verifyOrderNumber();
                 lookupCustomer();
                 break;
             case "deliveryCountry":
-                // Changer le pays vide trois dépendants sans les toucher, et recharge les listes (B29).
-                clearField("postcode");
-                clearField("deliveryCity");
-                clearField("plate");
+                // Passer d'un pays à un autre vide trois dépendants sans les toucher (B29) ;
+                // un pays qui arrive sur du vide, ou qui s'efface, ne vide rien — la
+                // règle de `clearOn` côté moteur. Les listes, elles, rechargent toujours.
+                if (previous !== undefined && previous !== "" && valuesRef.current.deliveryCountry) {
+                    clearField("postcode");
+                    clearField("deliveryCity");
+                    clearField("plate");
+                }
                 clearField("deliveryRegion");
                 loadRegions();
                 clearField("currency");
@@ -607,13 +611,14 @@ export function useVehicleOrder(mode: OrderMode) {
         if (Object.is(valuesRef.current[name], next)) {
             return;
         }
+        const previous = valuesRef.current[name];
         valuesRef.current = { ...valuesRef.current, [name]: next };
         setValues(valuesRef.current);
         // Les constats du serveur s'effacent dès que la valeur change (B69).
         if (name === "orderNumber" || name === "plate") {
             setServer((s) => (s[name] === undefined ? s : { ...s, [name]: undefined }));
         }
-        propagate(name);
+        propagate(name, previous);
     }, [propagate]);
     useEffect(() => {
         assignRef.current = assign;
