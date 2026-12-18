@@ -198,7 +198,9 @@ export function behaviorsFor<TFields extends FieldsShape = MissingFields>(_form?
 
         /**
          * Vide le champ — valeur **et** `touched` — quand l'un des champs
-         * observés change : un code postal n'a plus de sens quand le pays change.
+         * observés **passe d'une valeur à une autre** : un code postal n'a plus
+         * de sens quand le pays change. Un préremplissage qui arrive (de vide à
+         * une valeur) ou une remise à zéro (d'une valeur à vide) ne vident rien.
          */
         clearOn<W extends Name>(params: { watch: readonly W[] }): IBehavior<never, never> {
             return clearOn<never>(params.watch);

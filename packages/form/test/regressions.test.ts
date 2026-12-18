@@ -815,4 +815,57 @@ describe("régressions", () => {
         // L'arbitrage 18 tient : ceux qui observent la valeur ne sont pas réveillés.
         expect(valueCalls).toBe(valueBefore);
     });
+
+    it("B30 — clearOn : un préremplissage qui arrive après ne vide pas le champ (#87)", async () => {
+        const { clearOn } = behaviorsFor<{ country: string; postcode: string }>();
+        const form = new FormController<{ country: string; postcode: string }>({ name: "b30" });
+        const country = form.field("country", {});
+        const postcode = form.field("postcode", { behaviors: [clearOn({ watch: ["country"] })] });
+        country.mount();
+        postcode.mount();
+        form.mount();
+
+        // Enregistrement chargé en deux temps : le code postal d'abord, le pays ensuite.
+        postcode.change("75001");
+        await wait(10);
+        country.change("FR");
+        await wait(20);
+        expect(postcode.snapshot.value).toBe("75001");
+
+        // Le pays passe d'une valeur à une autre : là, le code postal n'a plus de sens.
+        country.change("CH");
+        await wait(20);
+        expect(postcode.snapshot.value).toBeUndefined();
+
+        // Le pays effacé : ce n'est pas un changement de contexte, le champ garde ce qu'il a.
+        postcode.change("1200");
+        country.change(undefined);
+        await wait(20);
+        expect(postcode.snapshot.value).toBe("1200");
+    });
+
+    it("B31 — clearOn : reset() rend sa valeur initiale au champ, quel que soit l'ordre de déclaration (#87)", async () => {
+        const { clearOn } = behaviorsFor<{ country: string; postcode: string }>();
+        for (const countryFirst of [true, false]) {
+            const form = new FormController<{ country: string; postcode: string }>({ name: `b31-${countryFirst}` });
+            const declare = {
+                country: () => form.field("country", {}),
+                postcode: () => form.field("postcode", { initialValue: "75001", behaviors: [clearOn({ watch: ["country"] })] }),
+            };
+            const first = countryFirst ? declare.country() : declare.postcode();
+            const second = countryFirst ? declare.postcode() : declare.country();
+            first.mount();
+            second.mount();
+            form.mount();
+            const country = form.get("country");
+            const postcode = form.get("postcode");
+
+            country?.change("FR");
+            postcode?.change("69001");
+            await wait(20);
+            form.reset();
+            await wait(20);
+            expect(postcode?.snapshot.value, `country first: ${countryFirst}`).toBe("75001");
+        }
+    });
 });

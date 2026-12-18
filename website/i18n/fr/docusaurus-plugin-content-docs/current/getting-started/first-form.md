@@ -111,7 +111,7 @@ formulaire ([Les hooks](../react/hooks.md#formprovider-and-useformregister)).
 
 ## Les behaviors prêts à l'emploi {#the-ready-made-behaviors}
 
-`behaviorsFor(carForm)` rend sept helpers, tous typés par la map. Les champs
+`behaviorsFor(carForm)` rend neuf helpers, tous typés par la map. Les champs
 que vous listez dans `watch` sont exactement ce que reçoit le callback, avec
 leurs types :
 
@@ -133,7 +133,7 @@ lookup({
 | `lockWhile({ watch, when })` | verrouille le champ tant que `when` renvoie `true` |
 | `hideWhen({ watch, when })` | masque le champ (`invisible`) tant que `when` renvoie `true` |
 | `lockUntilValid({ watch })` | verrouille le champ jusqu'à ce que chaque champ observé soit accepté par son validator |
-| `clearOn({ watch })` | vide le champ — valeur **et** `touched` — quand un champ observé change : un champ obligatoire n'affiche pas « requis » pour un effacement que l'utilisateur n'a pas fait |
+| `clearOn({ watch })` | vide le champ — valeur **et** `touched` — quand un champ observé passe d'une valeur à une autre ; un préremplissage qui arrive (de vide à une valeur) ou une remise à zéro (d'une valeur à vide) ne vident rien. Un champ obligatoire n'affiche pas « requis » pour un effacement que l'utilisateur n'a pas fait |
 | `readOnly()` | marque le champ `readonly` au montage : un champ dérivé, lisible, jamais saisi |
 
 Quelques options bonnes à connaître :

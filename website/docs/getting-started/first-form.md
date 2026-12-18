@@ -109,7 +109,7 @@ until it is fixed, import the form's own module instead
 
 ## The ready-made behaviors
 
-`behaviorsFor(carForm)` returns seven helpers, all typed by the map. The fields
+`behaviorsFor(carForm)` returns nine helpers, all typed by the map. The fields
 you list in `watch` are exactly what the callback receives, with their types:
 
 ```ts
@@ -130,7 +130,7 @@ lookup({
 | `lockWhile({ watch, when })` | locks the field while `when` returns `true` |
 | `hideWhen({ watch, when })` | hides the field (`invisible`) while `when` returns `true` |
 | `lockUntilValid({ watch })` | locks the field until every watched field is accepted by its validator |
-| `clearOn({ watch })` | clears the field — value **and** `touched` — when a watched field changes, so a required field does not show "required" for a clearing the user did not do |
+| `clearOn({ watch })` | clears the field — value **and** `touched` — when a watched field goes from one value to another; a prefill arriving (empty to a value) or a reset (a value to empty) clears nothing. A required field does not show "required" for a clearing the user did not do |
 | `readOnly()` | marks the field `readonly` on mount: a derived field, readable, never typed into |
 
 A few options worth knowing:
