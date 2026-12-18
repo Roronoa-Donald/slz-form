@@ -1,7 +1,6 @@
-import { type VehicleOrderFields } from "../fields";
-import { extraBehaviorsFor } from "./extraBehaviorsFor";
+import { orderBehaviors } from "../orderBehaviors";
 
-const { readOnly } = extraBehaviorsFor<VehicleOrderFields>();
+const { readOnly } = orderBehaviors;
 
-/** Un champ dérivé : lisible, jamais saisi. */
+/** Un champ dérivé : lisible, jamais saisi (B15). */
 export const makeReadOnly = readOnly();

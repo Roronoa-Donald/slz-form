@@ -12,10 +12,12 @@ commande au moteur est ici. Rien de React.
   composants de `page/with-slz/field/`.
 - `record.ts`, `payload.ts` — ce qu'on charge, ce qu'on envoie.
 - `orderBehaviors.ts` — les helpers du moteur liés à la carte (`behaviorsFor`) :
-  `watched`, `hideWhen`, `lockWhile`, `loadOptions`, `lookup`, `suggest`.
+  `watched`, `hideWhen`, `lockWhile`, `loadOptions`, `lookup`, `suggest`,
+  `clearOn`, `readOnly`.
 - `behavior/` — les réactions, une par fichier, nommées par ce qu'elles font :
-  `hideOnWeb`, `lockWithoutBrand`, `loadModelOptions`… Quelques génériques y
-  vivent aussi (`clearOn`, `lockWhileBusy`, `readOnly`, `loadOptionsThen`).
+  `hideOnWeb`, `lockWithoutBrand`, `loadModelOptions`… Trois génériques que le
+  moteur n'offre pas encore y vivent aussi (`lockWhileBusy`, `loadOptionsThen`,
+  `copyMeta` dans `extraBehaviorsFor`).
 - `validator/` — les classes de règles (`*Validator.ts`) et leurs instances
   posées sur les champs (`*Rules.ts`), plus la clé de contrôle du VIN.
 

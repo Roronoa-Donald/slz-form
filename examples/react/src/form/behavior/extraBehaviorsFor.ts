@@ -9,10 +9,8 @@ import {
     type OptionValueOf,
     type ValueOf,
 } from "slz-form";
-import { clearOn } from "./clearOn";
 import { loadOptionsThen } from "./loadOptionsThen";
 import { lockWhileBusy } from "./lockWhileBusy";
-import { readOnly } from "./readOnly";
 
 /**
  * Les behaviors écrits pour l'application, liés à une carte de champs — sur le
@@ -26,14 +24,8 @@ export function extraBehaviorsFor<TFields extends FieldsShape>() {
     const { watched } = behaviorsFor<TFields>();
 
     return {
-        /** Vide le champ quand l'un des champs observés change (B29). */
-        clearOn: (watch: readonly Name[]): IBehavior<never, never> => clearOn(watch),
-
         /** Verrouille le champ tant qu'un autre champ travaille (B22). */
         lockWhileBusy: (source: Name): IBehavior<never, never> => lockWhileBusy(source),
-
-        /** Champ dérivé, lisible mais jamais saisi (B15). */
-        readOnly,
 
         /**
          * Dérive la valeur du champ depuis le **meta de l'option sélectionnée**

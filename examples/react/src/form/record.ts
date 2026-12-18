@@ -43,9 +43,10 @@ export function loadVehicleOrderRecord(form: FormController<VehicleOrderFields>,
     const set = <K extends FieldNameOf<VehicleOrderFields>>(name: K, value: ValueOf<VehicleOrderFields[K]> | undefined) =>
         form.get(name)?.reset(value);
 
-    // L'ordre porte : un parent avant ses enfants. `clearOn` et `resetOnReload`
-    // vident l'enfant quand le parent change — poser `postcode` avant
-    // `deliveryCountry` l'effacerait aussitôt.
+    // L'ordre porte : un parent avant ses enfants. `resetOnReload` vide l'enfant
+    // à chaque changement du parent, et `clearOn` quand il passe d'une valeur à
+    // une autre — charger une commande par-dessus une autre, d'un autre pays,
+    // effacerait un `postcode` posé avant `deliveryCountry`.
     set("orderId", record.id);
     set("delivered", record.delivered);
     set("orderNumber", record.number);
