@@ -80,8 +80,9 @@ export const setChannel = (channel: "dealer" | "web"): void => {
     fireEvent.change(contextSelect(1), { target: { value: channel } });
 };
 export const toggle = (text: string, on: boolean): void => {
-    const label = [...document.querySelectorAll(".context-bar label")].find((element) => (element.textContent ?? "").includes(text));
-    const input = label?.querySelector("input");
+    const check = [...document.querySelectorAll(".context-bar .ocheck")]
+        .find((element) => (element.querySelector(".ocheck__label")?.textContent ?? "").includes(text));
+    const input = check?.querySelector("input");
     if (!(input instanceof HTMLInputElement)) {
         throw new Error(`[test] toggle « ${text} » absent`);
     }

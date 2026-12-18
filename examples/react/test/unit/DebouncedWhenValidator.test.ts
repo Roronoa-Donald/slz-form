@@ -1,6 +1,6 @@
 import { FormController, IValidator, type ValidationReport } from "slz-form";
 import { describe, expect, it } from "vitest";
-import { DebouncedWhenValidator } from "@/form/vehicle-order";
+import { DebouncedWhenValidator } from "@/form";
 import { until } from "../helpers";
 
 /** Compte ses passes, pour rendre le debounce mesurable. */

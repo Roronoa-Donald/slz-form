@@ -4,6 +4,8 @@ import { countRender } from "./renderCounter";
 export interface OutlinedFieldShellProps {
     /** Unique sur la page : clé du compteur de rendus. */
     id: string;
+    /** Le nom du champ, posé en `data-field` : l'inspecteur s'en sert pour y mener. */
+    name: string;
     label: string;
     hint?: string;
     required?: boolean;
@@ -23,11 +25,11 @@ export interface OutlinedFieldShellProps {
  * moteur ; l'autre côté n'en a pas. Présentation seule, aucun état.
  */
 export function OutlinedFieldShell(props: OutlinedFieldShellProps) {
-    const { id, label, hint, required, showError, error, isLoading, badges = [], children } = props;
+    const { id, name, label, hint, required, showError, error, isLoading, badges = [], children } = props;
     const renders = countRender(id);
 
     return (
-        <div className={`ofield${showError ? " ofield--error" : ""}`}>
+        <div className={`ofield${showError ? " ofield--error" : ""}`} data-field={name}>
             <label className="ofield__label">
                 {label}
                 {required && <span className="ofield__required"> *</span>}
